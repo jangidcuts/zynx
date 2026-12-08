@@ -1,0 +1,126 @@
+name: Build Zynx AI Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install frontend dependencies & build web bundle
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build
+
+      - name: Add Capacitor Android project & sync
+        working-directory: frontend
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Generate 5-Color Midnight Cobalt Android App Icons from Zynx logo
+        working-directory: frontend
+        run: |
+          pip3 install pillow numpy
+          python3 - << 'EOF'
+          from pathlib import Path
+          import numpy as np
+          from PIL import Image
+
+          src = Image.open("public/zynx-source.webp").convert("RGBA")
+          arr = np.array(src)
+          lum = arr[:, :, :3].mean(axis=2)
+          w, h = src.size
+          left_mask = (lum[:, :int(w * 0.30)] < 150).astype(np.uint8) * 255
+          ys, xs = np.where(left_mask > 0)
+          y0, y1 = int(ys.min()), int(ys.max())
+          x0, x1 = int(xs.min()), int(xs.max())
+          mark_crop = Image.fromarray(left_mask[y0:y1+1, x0:x1+1], mode="L")
+
+          # Build 1024x1024 Rich Black (#00072D) + Deep Navy radial glow + Ice White (#DDE2F6) mark
+          yg, xg = np.ogrid[:1024, :1024]
+          dist = np.sqrt((xg - 512) ** 2 + (yg - 512) ** 2) / 512.0
+          t = np.clip(1.0 - dist, 0, 1)
+          bg = np.zeros((1024, 1024, 4), dtype=np.uint8)
+          bg[:, :, 0] = (0 + t * 10).astype(np.uint8)
+          bg[:, :, 1] = (7 + t * 29).astype(np.uint8)
+          bg[:, :, 2] = (45 + t * 69).astype(np.uint8)
+          bg[:, :, 3] = 255
+          icon = Image.fromarray(bg, "RGBA")
+
+          mw, mh = mark_crop.size
+          scale = 580 / max(mw, mh)
+          nw, nh = int(mw * scale), int(mh * scale)
+          resized = mark_crop.resize((nw, nh), Image.Resampling.LANCZOS)
+          ice = Image.new("RGBA", (nw, nh), (221, 226, 246, 255))
+          ice.putalpha(resized)
+          icon.alpha_composite(ice, ((1024 - nw) // 2, (1024 - nh) // 2))
+
+          res_dir = Path("android/app/src/main/res")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, px in sizes.items():
+              d = res_dir / folder
+              d.mkdir(parents=True, exist_ok=True)
+              resized_ic = icon.resize((px, px), Image.Resampling.LANCZOS)
+              resized_ic.save(d / "ic_launcher.png")
+              resized_ic.save(d / "ic_launcher_round.png")
+          EOF
+
+      - name: Configure Deep Link (gtaai://) & Theme in AndroidManifest.xml
+        working-directory: frontend/android/app/src/main
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+          manifest = Path("AndroidManifest.xml")
+          txt = manifest.read_text(encoding="utf-8")
+          if 'android:scheme="gtaai"' not in txt:
+              intent = '''
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="gtaai" />
+            </intent-filter>
+              '''
+              txt = txt.replace("</activity>", intent + "\n        </activity>", 1)
+          if 'android:usesCleartextTraffic' not in txt:
+              txt = txt.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+          manifest.write_text(txt, encoding="utf-8")
+          EOF
+
+      - name: Build Zynx AI Debug APK
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Zynx-AI.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zynx-AI-Android-APK
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk

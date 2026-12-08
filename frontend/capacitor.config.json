@@ -1,0 +1,8 @@
+{
+  "appId": "com.jangidcuts.zynxai",
+  "appName": "Zynx AI",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

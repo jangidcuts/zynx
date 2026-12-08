@@ -1,0 +1,385 @@
+import React, { useEffect, useState } from "react";
+import { ArrowLeft, Lock, Server, AlertCircle, Eye, EyeOff, ArrowRight, FileText } from "lucide-react";
+import {
+  apiFetch,
+  getServerUrl,
+  isNativeApp,
+  openExternalAuthUrl,
+  setAuthToken,
+  setServerUrl,
+} from "../api";
+import ZynxLogo from "./ZynxLogo";
+
+const FALLBACK_PRIVACY = `Zynx AI (Powered by JANGID CUTS) — Privacy Policy
+
+1. Private Invite-Only Access: Only Gmail accounts explicitly approved by the Admin are permitted to sign in.
+2. Strict Data Isolation: Every user's Gemini API key, YouTube/Instagram OAuth tokens, logos, videos, and AI chat history are strictly isolated and encrypted.
+3. No Data Sharing: Your social media accounts and API keys are never shared with any other user or third party.
+4. Video Storage Retention: Only your latest 5 projects' video files are kept for preview; older media files are automatically deleted.`;
+
+const FALLBACK_TERMS = `Zynx AI (Powered by JANGID CUTS) — Terms & Conditions
+
+1. Authorized Use Only: Access is granted strictly by the Admin and may be revoked at any time.
+2. User Responsibility: Users connect their own Gemini API keys and social accounts and are responsible for content published to YouTube and Instagram.
+3. Platform Policies: All uploads must comply with YouTube and Instagram community guidelines.`;
+
+export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fromSplash, theme = "dark" }) {
+  const [mode, setMode] = useState("signin");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+
+  const [serverInput, setServerInput] = useState(getServerUrl());
+  const [showServerBox, setShowServerBox] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [localError, setLocalError] = useState("");
+  const [docked, setDocked] = useState(!fromSplash);
+
+  const [legalDocs, setLegalDocs] = useState({
+    privacy_policy: FALLBACK_PRIVACY,
+    terms_conditions: FALLBACK_TERMS,
+  });
+  const [legalModal, setLegalModal] = useState(null); // 'privacy' | 'terms' | null
+
+  useEffect(() => {
+    if (fromSplash) {
+      const t = setTimeout(() => setDocked(true), 50);
+      return () => clearTimeout(t);
+    }
+  }, [fromSplash]);
+
+  useEffect(() => {
+    if (getServerUrl()) {
+      apiFetch("/api/legal")
+        .then((res) => {
+          if (res?.privacy_policy || res?.terms_conditions) {
+            setLegalDocs({
+              privacy_policy: res.privacy_policy || FALLBACK_PRIVACY,
+              terms_conditions: res.terms_conditions || FALLBACK_TERMS,
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
+
+  const activeError = errorMsg || localError;
+
+  const ensureServerUrl = () => {
+    const cleanUrl = serverInput.trim().replace(/\/+$/, "");
+    if (!cleanUrl) {
+      setShowServerBox(true);
+      setLocalError("Pehle Server URL daalein (bottom mein 'Server URL' par click karke).");
+      return null;
+    }
+    setServerUrl(cleanUrl);
+    return cleanUrl;
+  };
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    setLocalError("");
+    if (onClearError) onClearError();
+    if (!ensureServerUrl()) return;
+
+    setLoading(true);
+    try {
+      const endpoint = mode === "signup" ? "/api/auth/register" : "/api/auth/login";
+      const payload =
+        mode === "signup"
+          ? { name: name.trim(), email: email.trim(), password }
+          : { email: email.trim(), password };
+
+      const res = await apiFetch(endpoint, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setAuthToken(res.access_token);
+      if (onLoginSuccess) await onLoginSuccess();
+    } catch (err) {
+      setLocalError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setLocalError("");
+    if (onClearError) onClearError();
+    if (!ensureServerUrl()) return;
+
+    setLoading(true);
+    try {
+      const redirectMode = isNativeApp() ? "app" : "web";
+      const data = await apiFetch(`/api/auth/google/start?redirect_mode=${redirectMode}`);
+      await openExternalAuthUrl(data.auth_url);
+    } catch (err) {
+      setLocalError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen app-surface flex flex-col justify-between px-6 py-7 max-w-md mx-auto relative overflow-hidden">
+      <div
+        className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[380px] h-[380px] rounded-full opacity-35 blur-3xl"
+        style={{ background: "radial-gradient(circle, #123499 0%, #051650 50%, transparent 75%)" }}
+      />
+
+      {/* Top Hero: Welcome -> Center-to-Top gliding Zynx Ai Logo -> Powered by JANGID CUTS */}
+      <div className="relative z-10 pt-3 flex flex-col items-center text-center">
+        <div
+          className={`transition-all duration-700 ease-out ${
+            docked ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
+          }`}
+        >
+          <span className="font-display text-xl font-bold tracking-tight">
+            {mode === "signup" ? "Welcome To" : "Welcome Back"}
+          </span>
+        </div>
+
+        {/* Starts in screen center, shrinks & glides straight upward under Welcome */}
+        <div
+          className={`mt-2.5 transition-all duration-700 ease-out ${
+            docked
+              ? "scale-100 translate-y-0 opacity-100"
+              : "scale-[1.45] translate-y-[26vh] opacity-100"
+          }`}
+        >
+          <ZynxLogo variant="full" theme={theme} className="h-9" />
+        </div>
+
+        <div
+          className={`mt-2 font-display text-[10px] font-semibold uppercase tracking-[0.22em] opacity-70 transition-all duration-700 delay-150 ${
+            docked ? "opacity-80 translate-y-0" : "opacity-0 translate-y-2"
+          }`}
+        >
+          Powered by JANGID CUTS
+        </div>
+      </div>
+
+      {/* Main Auth Card */}
+      <div
+        className={`relative z-10 w-full space-y-3.5 my-auto py-4 transition-all duration-700 delay-200 ${
+          docked ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6 pointer-events-none"
+        }`}
+      >
+        {activeError && (
+          <div className="p-3.5 rounded-2xl card-gradient border border-red-400/50 text-xs flex gap-2.5 items-start">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+            <div className="leading-relaxed">
+              <div className="font-bold mb-0.5">Access Not Allowed</div>
+              <div>{activeError}</div>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleFormSubmit} className="p-5 rounded-3xl card-gradient shadow-2xl space-y-3.5">
+          {mode === "signup" && (
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium opacity-75">Full Name</label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Apna naam likhein"
+                className="w-full input-surface rounded-xl px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          )}
+
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium opacity-75">Email Address (Gmail)</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@gmail.com"
+              className="w-full input-surface rounded-xl px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium opacity-75">Password</label>
+            <div className="relative">
+              <input
+                type={showPass ? "text" : "password"}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === "signup" ? "Min 6 characters" : "Enter password"}
+                className="w-full input-surface rounded-xl pl-3.5 pr-10 py-2.5 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 opacity-70 hover:opacity-100"
+                aria-label="Toggle password visibility"
+              >
+                {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3.5 rounded-2xl btn-primary-gradient font-display font-bold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition disabled:opacity-60"
+          >
+            {loading ? "Please wait..." : mode === "signup" ? "Create Account" : "Sign In"}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+
+          {/* Plain non-linked prefix text + ONLY Create new account / Sign In clickable */}
+          <div className="text-center pt-1 text-xs">
+            {mode === "signin" ? (
+              <>
+                <span className="opacity-75">Don&apos;t have a account? </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signup");
+                    setLocalError("");
+                  }}
+                  className="font-semibold underline underline-offset-4 hover:opacity-85"
+                >
+                  Create new account
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="opacity-75">Already have an account? </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signin");
+                    setLocalError("");
+                  }}
+                  className="font-semibold underline underline-offset-4 hover:opacity-85"
+                >
+                  Sign In
+                </button>
+              </>
+            )}
+          </div>
+        </form>
+
+        <div className="flex items-center gap-3 px-2">
+          <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+          <span className="text-[11px] font-semibold tracking-widest opacity-55">OR</span>
+          <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+        </div>
+
+        {/* Continue with Google + Official Colored Google G Logo */}
+        <button
+          type="button"
+          onClick={handleGoogleLogin}
+          disabled={loading}
+          className="w-full py-3.5 px-5 rounded-2xl btn-contrast-gradient font-display font-bold text-sm flex items-center justify-center gap-3 shadow-xl active:scale-[0.99] transition disabled:opacity-60"
+        >
+          <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+            />
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        {showServerBox && (
+          <div className="p-3.5 rounded-2xl card-gradient space-y-2 animate-fade-up">
+            <label className="text-[11px] font-medium opacity-75 flex items-center gap-1.5">
+              <Server className="w-3.5 h-3.5" /> Server URL
+            </label>
+            <input
+              type="url"
+              value={serverInput}
+              onChange={(e) => setServerInput(e.target.value)}
+              placeholder="https://your-space.hf.space"
+              className="w-full input-surface rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Footer: Privacy Policy, Terms & Conditions + Server URL */}
+      <div
+        className={`relative z-10 space-y-2 pt-2 transition-opacity duration-500 ${
+          docked ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <div className="flex items-center justify-center gap-3 text-[11px] opacity-75">
+          <button
+            type="button"
+            onClick={() => setLegalModal("privacy")}
+            className="underline underline-offset-2 hover:opacity-100"
+          >
+            Privacy Policy
+          </button>
+          <span>•</span>
+          <button
+            type="button"
+            onClick={() => setLegalModal("terms")}
+            className="underline underline-offset-2 hover:opacity-100"
+          >
+            Terms &amp; Conditions
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] opacity-60">
+          <span className="flex items-center gap-1.5">
+            <Lock className="w-3.5 h-3.5" /> Invite-only private access
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowServerBox((v) => !v)}
+            className="underline underline-offset-2"
+          >
+            {showServerBox ? "Hide Server" : "Server URL"}
+          </button>
+        </div>
+      </div>
+
+      {/* Privacy Policy / Terms Full-Screen Overlay with BIG Top-Left BACK Button */}
+      {legalModal && (
+        <div className="fixed inset-0 z-50 app-surface flex flex-col max-w-md mx-auto animate-fade-up">
+          <div className="nav-gradient border-b px-4 py-3 flex items-center gap-3">
+            <button
+              onClick={() => setLegalModal(null)}
+              className="px-3.5 py-2 rounded-2xl btn-secondary-gradient flex items-center gap-1.5 text-xs font-display font-bold tracking-wide"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>BACK</span>
+            </button>
+            <h3 className="font-display text-sm font-bold flex items-center gap-2">
+              <FileText className="w-4 h-4" />
+              {legalModal === "privacy" ? "Privacy Policy" : "Terms & Conditions"}
+            </h3>
+          </div>
+          <div className="flex-1 overflow-y-auto p-5">
+            <div className="text-xs opacity-90 whitespace-pre-wrap leading-relaxed p-4 rounded-3xl card-gradient">
+              {legalModal === "privacy" ? legalDocs.privacy_policy : legalDocs.terms_conditions}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
