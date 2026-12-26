@@ -1,0 +1,23 @@
+name: Deploy to Hugging Face Space
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sync-to-hf:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "HF_TOKEN secret is missing in GitHub repository secrets!"
+            exit 1
+          fi
+          git push --force "https://jangidcuts:${HF_TOKEN}@huggingface.co/spaces/jangidcuts/zynx-ai" HEAD:main
