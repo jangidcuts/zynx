@@ -3,6 +3,7 @@ import { Browser } from "@capacitor/browser";
 
 const TOKEN_KEY = "viralclip_jwt";
 const SERVER_KEY = "viralclip_server_url";
+const DEFAULT_CLOUD_SERVER = "https://jangidcuts-zynx-ai.hf.space";
 
 export function isNativeApp() {
   return Capacitor.isNativePlatform();
@@ -14,7 +15,7 @@ export function getServerUrl() {
   if (typeof window !== "undefined" && !isNativeApp()) {
     return window.location.origin.replace(/\/+$/, "");
   }
-  return "";
+  return DEFAULT_CLOUD_SERVER;
 }
 
 export function setServerUrl(url) {

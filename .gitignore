@@ -5,6 +5,8 @@ frontend/android/
 backend/.venv/
 backend/.env
 data/
+apk_out/
+*.apk
 __pycache__/
 *.pyc
 .DS_Store
