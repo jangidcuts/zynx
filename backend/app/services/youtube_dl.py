@@ -259,7 +259,7 @@ def download_clip_section(
         section,
         "--force-keyframes-at-cuts",
         "-f",
-        "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b",
+        "bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b",
         "--merge-output-format",
         "mp4",
         "-o",
