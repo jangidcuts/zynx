@@ -6,7 +6,15 @@ from typing import Any, Iterable, Optional
 
 from app.config import DB_PATH, settings
 
-IS_POSTGRES = settings.DATABASE_URL.strip().startswith(("postgres://", "postgresql://"))
+def _clean_db_url(raw: str) -> str:
+    s = (raw or "").strip()
+    if s.lower().startswith("psql "):
+        s = s[5:].strip()
+    return s.strip("'\"").strip()
+
+
+CLEAN_DATABASE_URL = _clean_db_url(settings.DATABASE_URL)
+IS_POSTGRES = CLEAN_DATABASE_URL.startswith(("postgres://", "postgresql://"))
 
 
 def utc_now() -> str:
@@ -76,7 +84,10 @@ class _PgConnProxy:
 
     def executescript(self, script: str) -> None:
         with self._conn.cursor() as cur:
-            cur.execute(script)
+            for stmt in script.split(";"):
+                s = stmt.strip()
+                if s:
+                    cur.execute(s)
 
     def commit(self) -> None:
         self._conn.commit()
@@ -93,7 +104,7 @@ def get_connection():
         import psycopg
         from psycopg.rows import dict_row
 
-        conn = psycopg.connect(settings.DATABASE_URL.strip(), row_factory=dict_row)
+        conn = psycopg.connect(CLEAN_DATABASE_URL, row_factory=dict_row)
         return _PgConnProxy(conn)
 
     conn = sqlite3.connect(str(DB_PATH), check_same_thread=False, timeout=30.0)
