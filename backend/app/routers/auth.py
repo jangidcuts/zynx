@@ -94,7 +94,7 @@ def get_public_auth_config():
 
 
 @router.get("/auth/google/start")
-def google_login_start(redirect_mode: str = Query("app")):
+def google_login_start(redirect_mode: str = Query("app"), login_hint: str = Query("")):
     if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
         raise HTTPException(
             status_code=500,
@@ -111,6 +111,9 @@ def google_login_start(redirect_mode: str = Query("app")):
         "prompt": "select_account",
         "state": state,
     }
+    if login_hint.strip():
+        params["login_hint"] = login_hint.strip()
+        params["prompt"] = "consent"
     return {"auth_url": f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}"}
 
 

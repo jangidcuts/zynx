@@ -87,7 +87,7 @@ export default function App() {
 
   useEffect(() => {
     playStartupAmbientSound();
-    const splashTimer = setTimeout(() => setMinSplashElapsed(true), 1750);
+    const splashTimer = setTimeout(() => setMinSplashElapsed(true), 950);
 
     const params = new URLSearchParams(window.location.search);
     const webToken = params.get("login_token");
@@ -123,6 +123,25 @@ export default function App() {
       if (listener) listener.then((h) => h.remove());
     };
   }, []);
+
+  // Android hardware/gesture back button: close drawer/profile or return to Dashboard instead of closing app
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const backSub = CapApp.addListener("backButton", () => {
+      if (profileOpen) {
+        setProfileOpen(false);
+      } else if (drawerOpen) {
+        setDrawerOpen(false);
+      } else if (tab !== "dashboard") {
+        setTab("dashboard");
+      } else {
+        CapApp.minimizeApp();
+      }
+    });
+    return () => {
+      backSub.then((h) => h.remove());
+    };
+  }, [profileOpen, drawerOpen, tab]);
 
   useEffect(() => {
     if (!splashDone && minSplashElapsed && sessionReady) {
@@ -190,9 +209,9 @@ export default function App() {
 
   return (
     <div className={`${themeClass} min-h-screen app-surface`}>
-      <div className="min-h-screen max-w-md mx-auto flex flex-col">
+      <div className="min-h-screen w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto flex flex-col">
         {/* Top Floating Glass Pill Bar: Left = Menu Drawer + Exact Zynx Ai Logo | Right = Profile Button */}
-        <header className="sticky top-0 z-30 px-3 pt-3">
+        <header className="sticky top-0 z-30 px-3 md:px-6 pt-3">
           <div className="nav-gradient border rounded-[24px] px-3.5 py-2.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <button
@@ -225,7 +244,7 @@ export default function App() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 p-4">
+        <main className="flex-1 p-4 md:px-6">
           {tab === "dashboard" && (
             <DashboardTab
               onResumeJobInStudio={(jobId) => {
@@ -253,7 +272,7 @@ export default function App() {
         </main>
 
         {/* Floating Frosted-Glass Pill Bottom Navigation Bar */}
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] max-w-[430px] z-30">
+        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] max-w-[440px] md:max-w-xl lg:max-w-2xl z-30">
           <nav className="nav-gradient border rounded-[28px] px-1.5 py-1.5 grid grid-cols-5 gap-1">
             {navItems.map((item) => {
               const Icon = item.icon;

@@ -112,7 +112,8 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
     setLoading(true);
     try {
       const redirectMode = isNativeApp() ? "app" : "web";
-      const data = await apiFetch(`/api/auth/google/start?redirect_mode=${redirectMode}`);
+      const hint = email.trim() ? `&login_hint=${encodeURIComponent(email.trim())}` : "";
+      const data = await apiFetch(`/api/auth/google/start?redirect_mode=${redirectMode}${hint}`);
       await openExternalAuthUrl(data.auth_url);
     } catch (err) {
       setLocalError(err.message);
@@ -122,7 +123,7 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
   };
 
   return (
-    <div className="min-h-screen app-surface flex flex-col justify-between px-6 py-7 max-w-md mx-auto relative overflow-hidden">
+    <div className="min-h-screen app-surface flex flex-col justify-between px-6 py-7 w-full max-w-md md:max-w-lg mx-auto relative overflow-hidden">
       <div
         className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[380px] h-[380px] rounded-full opacity-35 blur-3xl"
         style={{ background: "radial-gradient(circle, #123499 0%, #051650 50%, transparent 75%)" }}
@@ -302,6 +303,9 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
           </svg>
           <span>Continue with Google</span>
         </button>
+        <p className="text-[11px] text-center opacity-70 px-2">
+          Agar device mein bahut saari Gmail hain, toh upar Email box mein apni Gmail likh kar &ldquo;Continue with Google&rdquo; dabayein.
+        </p>
 
         {showServerBox && (
           <div className="p-3.5 rounded-2xl card-gradient space-y-2 animate-fade-up">

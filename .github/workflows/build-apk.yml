@@ -76,6 +76,11 @@ jobs:
           icon.alpha_composite(ice, ((1024 - nw) // 2, (1024 - nh) // 2))
 
           res_dir = Path("android/app/src/main/res")
+          # Remove Android 8+ adaptive icon XMLs so launcher uses our exact Zynx AI ic_launcher.png
+          anydpi = res_dir / "mipmap-anydpi-v26"
+          if anydpi.exists():
+              for f in anydpi.glob("ic_launcher*.xml"):
+                  f.unlink()
           sizes = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
@@ -89,6 +94,7 @@ jobs:
               resized_ic = icon.resize((px, px), Image.Resampling.LANCZOS)
               resized_ic.save(d / "ic_launcher.png")
               resized_ic.save(d / "ic_launcher_round.png")
+              resized_ic.save(d / "ic_launcher_foreground.png")
           EOF
 
       - name: Configure Deep Link (gtaai://) & Theme in AndroidManifest.xml

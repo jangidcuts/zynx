@@ -116,8 +116,8 @@ export default function CreateTab({ settings }) {
   };
 
   return (
-    <div className="space-y-4 pb-24 animate-fade-up">
-      <div className="p-5 rounded-3xl card-gradient space-y-4 shadow-xl">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pb-24 animate-fade-up items-start">
+      <div className="lg:col-span-6 p-5 rounded-3xl card-gradient space-y-4 shadow-xl">
         <div>
           <h2 className="font-display text-base font-bold flex items-center gap-2">
             <Film className="w-4 h-4" /> Create &amp; Upload Single Video
@@ -185,7 +185,7 @@ export default function CreateTab({ settings }) {
       )}
 
       {job && (
-        <div className="p-4 rounded-3xl card-gradient space-y-3">
+        <div className="lg:col-span-6 p-4 rounded-3xl card-gradient space-y-3">
           <div className="flex items-center justify-between text-xs font-bold">
             <span>{job.status_message}</span>
             <span>{job.progress_pct}%</span>
@@ -284,6 +284,15 @@ export default function CreateTab({ settings }) {
               </button>
             </div>
           )}
+        </div>
+      )}
+      {!job && (
+        <div className="hidden lg:flex lg:col-span-6 p-6 rounded-3xl card-gradient flex-col items-center justify-center text-center space-y-2 min-h-[260px] opacity-80">
+          <Film className="w-8 h-8 opacity-75" />
+          <div className="font-display text-sm font-bold">Live Preview &amp; AI Captions</div>
+          <p className="text-xs opacity-70 max-w-xs">
+            Left side se video upload karein — yahan aapko live upload status, 9:16 preview aur Instagram/YouTube captions dikhenge.
+          </p>
         </div>
       )}
     </div>

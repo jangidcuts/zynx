@@ -43,9 +43,11 @@ export default function DashboardTab({ onResumeJobInStudio, onGoStudio, onGoCrea
   }
 
   return (
-    <div className="space-y-4 pb-24 animate-fade-up">
+    <div className="space-y-4 md:space-y-5 pb-24 animate-fade-up">
+      {/* Top Grid on Tablet/PC: Hero Summary + Active Drafts */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       {/* Hero Summary Card */}
-      <div className="p-5 rounded-3xl card-gradient shadow-xl space-y-4">
+      <div className="lg:col-span-7 p-5 rounded-3xl card-gradient shadow-xl space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <div className="text-xs font-medium opacity-70">Today&apos;s Automation Pulse</div>
@@ -103,7 +105,7 @@ export default function DashboardTab({ onResumeJobInStudio, onGoStudio, onGoCrea
       </div>
 
       {/* Active / Draft Background Projects */}
-      <div className="space-y-2.5">
+      <div className="lg:col-span-5 space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <h3 className="font-display text-xs font-bold uppercase tracking-wider opacity-70">
             Active &amp; Saved Drafts
@@ -149,6 +151,7 @@ export default function DashboardTab({ onResumeJobInStudio, onGoStudio, onGoCrea
             );
           })
         )}
+      </div>
       </div>
 
       {/* Last Published Card */}

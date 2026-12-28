@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   KeyRound,
   Youtube,
@@ -10,7 +10,8 @@ import {
   HelpCircle,
   X,
 } from "lucide-react";
-import { apiFetch, openExternalAuthUrl } from "../api";
+import { apiFetch, getAuthToken, getServerUrl, openExternalAuthUrl } from "../api";
+import { ZynxLoader } from "./ZynxLogo";
 
 const LOGO_GRID = [
   ["top_left", "Top Left"],
@@ -40,7 +41,34 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
   const [manualIgName, setManualIgName] = useState("");
 
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
   const [msg, setMsg] = useState("");
+
+  const loadLogoPreview = async () => {
+    if (!settings?.has_logo) {
+      setLogoPreviewUrl("");
+      return;
+    }
+    try {
+      const resp = await fetch(`${getServerUrl()}/api/settings/logo/file?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${getAuthToken()}` },
+      });
+      if (resp.ok) {
+        const blob = await resp.blob();
+        setLogoPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return URL.createObjectURL(blob);
+        });
+      }
+    } catch {
+      // ignore preview fetch error
+    }
+  };
+
+  useEffect(() => {
+    loadLogoPreview();
+  }, [settings?.has_logo]);
 
   const notify = (t) => {
     setMsg(t);
@@ -75,21 +103,34 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
   const handleLogoUpload = async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
+    setUploadingLogo(true);
     const form = new FormData();
     form.append("file", f);
     try {
       await apiFetch("/api/settings/logo", { method: "POST", body: form });
       await onRefreshSettings();
-      notify("Logo uploaded!");
+      await loadLogoPreview();
+      notify("Logo uploaded successfully!");
     } catch (err) {
       notify(err.message);
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = "";
     }
   };
 
   const handleDeleteLogo = async () => {
-    await apiFetch("/api/settings/logo", { method: "DELETE" });
-    await onRefreshSettings();
-    notify("Logo removed.");
+    setUploadingLogo(true);
+    try {
+      await apiFetch("/api/settings/logo", { method: "DELETE" });
+      setLogoPreviewUrl("");
+      await onRefreshSettings();
+      notify("Logo removed successfully.");
+    } catch (err) {
+      notify(err.message);
+    } finally {
+      setUploadingLogo(false);
+    }
   };
 
   const handleConnectYouTube = async () => {
@@ -132,12 +173,14 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
   };
 
   return (
-    <div className="space-y-5 pb-24 animate-fade-up">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pb-24 animate-fade-up items-start">
       {msg && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl btn-primary-gradient text-xs font-bold shadow-xl">
           {msg}
         </div>
       )}
+
+      <div className="space-y-5">
 
       {/* 1. Own Gemini AI API Key */}
       <div className="p-4 rounded-3xl card-gradient space-y-3">
@@ -278,6 +321,7 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
           )}
         </div>
       </div>
+      </div>
 
       {/* 3. Default Clip & Branding Settings */}
       <div className="p-4 rounded-3xl card-gradient space-y-4">
@@ -334,24 +378,40 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
         )}
 
         <div className="p-3.5 rounded-2xl input-surface space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-xs font-bold">Your Channel Logo (Optional)</div>
-              <div className="text-[11px] opacity-60">
-                {settings?.has_logo ? "Logo active — clips par lagega" : "No logo — bina logo ke post hoga"}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {settings?.has_logo && logoPreviewUrl && (
+                <img
+                  src={logoPreviewUrl}
+                  alt="Uploaded Logo"
+                  className="w-11 h-11 rounded-xl object-contain bg-[#00072D]/60 border border-[var(--border-subtle)] p-1 shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="text-xs font-bold">Your Channel Logo (Optional)</div>
+                <div className="text-[11px] opacity-65 truncate">
+                  {uploadingLogo
+                    ? "Uploading logo..."
+                    : settings?.has_logo
+                    ? "Logo uploaded — clips par lagega"
+                    : "No logo — bina logo ke post hoga"}
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <label className="px-3 py-1.5 rounded-xl btn-primary-gradient text-xs font-bold cursor-pointer flex items-center gap-1">
-                <Upload className="w-3.5 h-3.5" /> Upload
-                <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+            <div className="flex items-center gap-2 shrink-0">
+              <label className="px-3 py-1.5 rounded-xl btn-primary-gradient text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                {uploadingLogo ? <ZynxLoader sizeClass="w-3.5 h-3.5" /> : <Upload className="w-3.5 h-3.5" />}
+                {uploadingLogo ? "Uploading..." : settings?.has_logo ? "Change" : "Upload"}
+                <input type="file" accept="image/*" onChange={handleLogoUpload} disabled={uploadingLogo} className="hidden" />
               </label>
-              {settings?.has_logo && (
+              {settings?.has_logo && !uploadingLogo && (
                 <button
+                  type="button"
                   onClick={handleDeleteLogo}
-                  className="p-1.5 rounded-xl btn-secondary-gradient"
+                  className="px-2.5 py-1.5 rounded-xl btn-secondary-gradient text-xs font-semibold flex items-center gap-1"
+                  title="Remove logo"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5" /> Delete
                 </button>
               )}
             </div>

@@ -117,7 +117,7 @@ export default function ChatTab() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-145px)] animate-fade-up">
+    <div className="flex flex-col h-[calc(100dvh-185px)] md:h-[calc(100dvh-195px)] w-full max-w-4xl mx-auto animate-fade-up">
       <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
         <div>
           <h2 className="font-display text-sm font-bold flex items-center gap-1.5">
@@ -238,8 +238,8 @@ export default function ChatTab() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 pt-2">
-        <label className="p-3 rounded-2xl card-gradient cursor-pointer active:scale-95">
+      <div className="flex items-center gap-2.5 pt-2 pb-1">
+        <label className="p-3.5 rounded-2xl card-gradient cursor-pointer active:scale-95 shrink-0">
           <ImagePlus className="w-5 h-5" />
           <input type="file" accept="image/*" onChange={handleImagePick} className="hidden" />
         </label>
@@ -253,12 +253,12 @@ export default function ChatTab() {
             }
           }}
           placeholder="AI se poochein ya screenshot bhej kar samjhayein..."
-          className="flex-1 input-surface rounded-2xl px-4 py-3 text-xs focus:outline-none"
+          className="flex-1 input-surface rounded-2xl px-4 py-3.5 text-sm focus:outline-none"
         />
         <button
           onClick={() => handleSend()}
           disabled={sending}
-          className="p-3 rounded-2xl btn-primary-gradient active:scale-95 disabled:opacity-60"
+          className="p-3.5 rounded-2xl btn-primary-gradient active:scale-95 disabled:opacity-60 shrink-0"
         >
           <Send className="w-5 h-5" />
         </button>
