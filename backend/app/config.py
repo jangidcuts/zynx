@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     META_APP_ID: str = ""
     META_APP_SECRET: str = ""
+    META_CONFIG_ID: str = ""
     INSTAGRAM_APP_ID: str = ""
     INSTAGRAM_APP_SECRET: str = ""
     GEMINI_API_KEY: str = ""
