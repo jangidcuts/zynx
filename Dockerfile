@@ -14,5 +14,5 @@ COPY backend/ ./
 COPY --from=frontend-build /app/frontend/dist /app/frontend/dist
 ENV DATA_DIR=/tmp/gta_ai_data
 RUN mkdir -p /tmp/gta_ai_data && chmod 777 /tmp/gta_ai_data
-EXPOSE 7860
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860"]
+EXPOSE 7860 10000
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}"]
