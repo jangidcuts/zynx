@@ -126,9 +126,9 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
   };
 
   return (
-    <div className="min-h-screen app-surface flex flex-col justify-between px-5 md:px-10 py-7 w-full max-w-md md:max-w-4xl lg:max-w-5xl mx-auto relative overflow-hidden">
+    <div className="min-h-screen app-surface flex flex-col justify-between px-6 py-7 w-full max-w-md md:max-w-xl mx-auto relative overflow-hidden">
       {loading && (
-        <div className="fixed inset-0 z-50 bg-[#00072D]/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 text-white">
+        <div className="fixed inset-0 z-50 bg-[#00072D]/80 flex flex-col items-center justify-center gap-3 text-white">
           <ZynxLoader sizeClass="w-12 h-12" />
           <div className="font-display text-sm font-bold">{loadingText}</div>
           <div className="text-xs opacity-70">Please wait a moment...</div>
@@ -140,50 +140,25 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
         style={{ background: "radial-gradient(circle, #123499 0%, #051650 50%, transparent 75%)" }}
       />
 
-      {/* Responsive Wrapper: Single column on Phone, Split 2-column on Tablet/PC */}
-      <div className="relative z-10 my-auto w-full grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-center">
-        {/* Left Hero: Welcome -> Smooth GPU Logo Glide -> Powered by JANGID CUTS */}
-        <div className="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left">
-          <div
-            className={`transition-all duration-500 ease-out will-change-transform ${
-              docked ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-3"
-            }`}
-          >
-            <span className="font-display text-2xl md:text-3xl font-bold tracking-tight">
-              {mode === "signup" ? "Welcome To" : "Welcome Back"}
-            </span>
+      {/* Centered Single-Column Layout (scaled up cleanly on Tablet/PC) */}
+      <div className="relative z-10 my-auto w-full flex flex-col items-center space-y-5 md:space-y-6">
+        {/* Top Hero: Welcome -> Zynx Ai Logo -> Powered by JANGID CUTS just above Sign-In card */}
+        <div className="flex flex-col items-center text-center">
+          <span className="font-display text-xl md:text-2xl font-bold tracking-tight">
+            {mode === "signup" ? "Welcome To" : "Welcome Back"}
+          </span>
+
+          <div className="mt-2.5">
+            <ZynxLogo variant="full" theme={theme} className="h-9 md:h-11" />
           </div>
 
-          <div
-            className={`mt-2.5 transition-all duration-500 ease-out will-change-transform ${
-              docked ? "scale-100 translate-y-0 opacity-100" : "scale-110 translate-y-4 opacity-90"
-            }`}
-          >
-            <ZynxLogo variant="full" theme={theme} className="h-10 md:h-12" />
-          </div>
-
-          <div
-            className={`mt-2 font-display text-[10px] md:text-xs font-semibold uppercase tracking-[0.22em] opacity-75 transition-all duration-500 delay-100 ${
-              docked ? "opacity-80 translate-y-0" : "opacity-0 translate-y-2"
-            }`}
-          >
+          <div className="mt-2 font-display text-[10px] md:text-xs font-semibold uppercase tracking-[0.22em] opacity-75">
             Powered by JANGID CUTS
-          </div>
-
-          <div className="hidden md:block mt-6 p-4 rounded-2xl card-gradient space-y-2 text-xs opacity-85 max-w-sm">
-            <div className="font-display font-bold text-sm">Private AI Viral Clipper</div>
-            <p className="opacity-80 leading-relaxed">
-              Turn 3-5+ hour YouTube videos &amp; livestreams into 9:16 vertical Reels &amp; Shorts with AI captions, custom logo, and 1-click publishing.
-            </p>
           </div>
         </div>
 
-        {/* Right Auth Card */}
-        <div
-          className={`md:col-span-7 w-full space-y-3.5 transition-all duration-500 delay-100 ${
-            docked ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
-          }`}
-        >
+        {/* Main Auth Card */}
+        <div className="w-full space-y-3.5 md:space-y-4">
         {activeError && (
           <div className="p-3.5 rounded-2xl card-gradient border border-red-400/50 text-xs flex gap-2.5 items-start">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />

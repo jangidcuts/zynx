@@ -24,9 +24,16 @@ import MenuDrawer from "./components/MenuDrawer";
 import ProfileSheet from "./components/ProfileSheet";
 
 export default function App() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem("zynx_cached_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [settings, setSettings] = useState(null);
-  const [sessionReady, setSessionReady] = useState(false);
+  const [sessionReady, setSessionReady] = useState(() => Boolean(localStorage.getItem("zynx_cached_user")));
   const [authError, setAuthError] = useState("");
 
   // Default Home Tab = Dashboard
@@ -41,7 +48,6 @@ export default function App() {
 
   // Startup splash plays strictly ONCE per cold app launch
   const [splashDone, setSplashDone] = useState(false);
-  const [splashFadingOut, setSplashFadingOut] = useState(false);
   const [minSplashElapsed, setMinSplashElapsed] = useState(false);
   const [cameFromSplash, setCameFromSplash] = useState(true);
 
@@ -56,6 +62,7 @@ export default function App() {
   const loadSession = async () => {
     const token = getAuthToken();
     if (!token) {
+      localStorage.removeItem("zynx_cached_user");
       setUser(null);
       setSessionReady(true);
       return;
@@ -65,14 +72,18 @@ export default function App() {
         apiFetch("/api/auth/me"),
         apiFetch("/api/settings"),
       ]);
+      localStorage.setItem("zynx_cached_user", JSON.stringify(me.user));
       setUser(me.user);
       setAvatarFailed(false);
       setSettings(set);
       setAuthError("");
     } catch (err) {
-      setAuthToken("");
-      setUser(null);
-      setAuthError(err.message);
+      if (err?.status === 401 || err?.status === 403) {
+        localStorage.removeItem("zynx_cached_user");
+        setAuthToken("");
+        setUser(null);
+        setAuthError(err.message);
+      }
     } finally {
       setSessionReady(true);
     }
@@ -89,7 +100,7 @@ export default function App() {
 
   useEffect(() => {
     playStartupAmbientSound();
-    const splashTimer = setTimeout(() => setMinSplashElapsed(true), 950);
+    const splashTimer = setTimeout(() => setMinSplashElapsed(true), 600);
 
     const params = new URLSearchParams(window.location.search);
     const webToken = params.get("login_token");
@@ -147,18 +158,10 @@ export default function App() {
 
   useEffect(() => {
     if (!splashDone && minSplashElapsed && sessionReady) {
-      if (user) {
-        setSplashFadingOut(true);
-        const t = setTimeout(() => {
-          setSplashDone(true);
-          setCameFromSplash(false);
-        }, 520);
-        return () => clearTimeout(t);
-      } else {
-        setSplashDone(true);
-      }
+      setSplashDone(true);
+      setCameFromSplash(false);
     }
-  }, [splashDone, minSplashElapsed, sessionReady, user]);
+  }, [splashDone, minSplashElapsed, sessionReady]);
 
   const themeClass = theme === "light" ? "theme-light" : "theme-dark";
 
@@ -166,13 +169,10 @@ export default function App() {
   if (!splashDone) {
     return (
       <div
-        className={`${themeClass} fixed inset-0 app-surface flex flex-col items-center justify-center overflow-hidden transition-opacity duration-500 ${
-          splashFadingOut ? "opacity-0" : "opacity-100"
-        }`}
+        className={`${themeClass} fixed inset-0 app-surface flex flex-col items-center justify-center overflow-hidden`}
       >
-        <div className="pointer-events-none fixed inset-0 animate-edge-glow" />
         <div
-          className="pointer-events-none absolute w-72 h-72 rounded-full opacity-40 blur-3xl"
+          className="pointer-events-none absolute w-72 h-72 rounded-full opacity-35 blur-3xl"
           style={{ background: "radial-gradient(circle, #123499 0%, #051650 55%, transparent 80%)" }}
         />
         <div className="relative z-10 flex flex-col items-center animate-logo-reveal">
@@ -322,6 +322,7 @@ export default function App() {
           onRefreshUser={loadSession}
           onLogout={() => {
             setProfileOpen(false);
+            localStorage.removeItem("zynx_cached_user");
             setAuthToken("");
             setCameFromSplash(false);
             setUser(null);
