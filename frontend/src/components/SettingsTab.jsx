@@ -182,44 +182,11 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
 
       <div className="space-y-5">
 
-      {/* 1. Own Gemini AI API Key */}
-      <div className="p-4 rounded-3xl card-gradient space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-sm font-bold flex items-center gap-2">
-            <KeyRound className="w-4 h-4" /> Your Free Gemini AI Key
-          </h3>
-          <button
-            onClick={() => setShowGeminiGuide(true)}
-            className="text-xs flex items-center gap-1 font-semibold underline"
-          >
-            <HelpCircle className="w-3.5 h-3.5" /> 1-Min Guide
-          </button>
-        </div>
-
-        <div className="text-xs opacity-75">
-          {settings?.has_gemini_key ? (
-            <span className="font-semibold flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Encrypted Gemini Key Saved (Only yours!)
-            </span>
-          ) : (
-            "Har user apni khud ki free Gemini key dalega taaki kisi aur ki limit use na ho."
-          )}
-        </div>
-
-        <input
-          type="password"
-          value={geminiKey}
-          onChange={(e) => setGeminiKey(e.target.value)}
-          placeholder={settings?.has_gemini_key ? "Paste new key to replace..." : "AIzaSy... (Paste your Gemini API Key)"}
-          className="w-full input-surface rounded-xl px-3.5 py-2.5 text-xs"
-        />
-      </div>
-
-      {/* 2. 1-Click Social Accounts */}
+      {/* 1. 1-Click Social Accounts */}
       <div className="p-4 rounded-3xl card-gradient space-y-3">
         <h3 className="font-display text-sm font-bold">Connected Posting Accounts</h3>
         <p className="text-[11px] opacity-70">
-          Sirf aapke khud ke accounts connect honge — kisi doosre user ko access nahi milega.
+          Only your own connected accounts are used here — other users cannot access them.
         </p>
 
         <div className="p-3 rounded-2xl input-surface flex items-center justify-between gap-2">
@@ -328,7 +295,7 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
         <div>
           <h3 className="font-display text-sm font-bold">Default Video &amp; Caption Settings</h3>
           <p className="text-[11px] opacity-70">
-            Ek baar set karo — har video mein AI automatically yahi defaults use karega.
+            Set once — AI will automatically use these defaults for every video.
           </p>
         </div>
 
@@ -393,8 +360,8 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
                   {uploadingLogo
                     ? "Uploading logo..."
                     : settings?.has_logo
-                    ? "Logo uploaded — clips par lagega"
-                    : "No logo — bina logo ke post hoga"}
+                    ? "Logo uploaded — applied to all clips"
+                    : "No logo — clips will post without a logo"}
                 </div>
               </div>
             </div>
@@ -475,31 +442,6 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
           {saving ? "Saving..." : "Save Default Settings"}
         </button>
       </div>
-
-      {showGeminiGuide && (
-        <div className="fixed inset-0 z-50 bg-[#00072D]/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="card-gradient rounded-3xl w-full max-w-md p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-bold">Free Gemini AI Key (1 Min)</h3>
-              <button onClick={() => setShowGeminiGuide(false)}>
-                <X className="w-5 h-5 opacity-75" />
-              </button>
-            </div>
-            <ol className="text-xs opacity-85 space-y-2 list-decimal pl-4 leading-relaxed">
-              <li>Apne browser mein <b>aistudio.google.com/apikey</b> kholein.</li>
-              <li>Apne personal Gmail se login karein (₹0 free, koi card nahi chahiye).</li>
-              <li><b>&ldquo;Create API Key&rdquo;</b> button dabayein aur key copy kar lein.</li>
-              <li>Yahan Settings mein paste karke <b>Save Default Settings</b> dabayein.</li>
-            </ol>
-            <button
-              onClick={() => setShowGeminiGuide(false)}
-              className="w-full py-2.5 rounded-xl btn-primary-gradient text-xs font-bold"
-            >
-              Samajh Gaya!
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

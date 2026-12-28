@@ -6,7 +6,6 @@ import {
   AlertCircle,
   ArrowRight,
   Clock,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { apiFetch } from "../api";
@@ -91,9 +90,9 @@ export default function DashboardTab({ onResumeJobInStudio, onGoStudio, onGoCrea
         <div className="grid grid-cols-2 gap-2.5 pt-1">
           <button
             onClick={onGoStudio}
-            className="py-2.5 px-3 rounded-2xl btn-primary-gradient text-xs font-display font-bold flex items-center justify-center gap-1.5 shadow-md"
+            className="py-2.5 px-3 rounded-2xl btn-primary-gradient text-xs font-display font-bold flex items-center justify-center shadow-md"
           >
-            <Sparkles className="w-3.5 h-3.5" /> Open Studio
+            Open Studio
           </button>
           <button
             onClick={onGoCreate}
@@ -115,7 +114,7 @@ export default function DashboardTab({ onResumeJobInStudio, onGoStudio, onGoCrea
 
         {!data?.active_draft_jobs?.length ? (
           <div className="p-4 rounded-2xl card-gradient text-xs opacity-75 text-center">
-            Koi pending draft nahi hai. Studio mein YouTube link daal kar naya project shuru karein!
+            No pending drafts. Paste a YouTube link in Studio to start a new project!
           </div>
         ) : (
           data.active_draft_jobs.map((job) => {

@@ -20,8 +20,10 @@ from app.database import db_session, utc_now
 from app.security import (
     create_access_token,
     create_oauth_state,
+    encrypt_secret,
     get_admin_user,
     get_current_user,
+    get_global_gemini_api_key,
     verify_google_token,
     verify_oauth_state,
 )
@@ -531,3 +533,29 @@ def admin_update_legal_docs(body: LegalUpdateReq, _admin=Depends(get_admin_user)
             (body.terms_conditions.strip(), now),
         )
     return {"ok": True, "message": "Privacy Policy & Terms updated for all users!"}
+
+
+class GlobalGeminiKeyReq(BaseModel):
+    gemini_api_key: str
+
+
+@router.get("/admin/gemini-key")
+def admin_get_gemini_key(_admin=Depends(get_admin_user)):
+    key = get_global_gemini_api_key()
+    masked = f"{key[:6]}...{key[-4:]}" if len(key) > 10 else ("Configured" if key else "")
+    return {"configured": bool(key), "masked": masked}
+
+
+@router.put("/admin/gemini-key")
+def admin_set_gemini_key(body: GlobalGeminiKeyReq, _admin=Depends(get_admin_user)):
+    clean = body.gemini_api_key.strip()
+    if not clean:
+        raise HTTPException(status_code=400, detail="Please enter a valid Gemini API key.")
+    now = utc_now()
+    enc = encrypt_secret(clean)
+    with db_session() as conn:
+        conn.execute(
+            "INSERT INTO app_legal (doc_key, content, updated_at) VALUES ('global_gemini_api_key_enc', ?, ?) ON CONFLICT(doc_key) DO UPDATE SET content = excluded.content, updated_at = excluded.updated_at",
+            (enc, now),
+        )
+    return {"ok": True, "configured": True, "message": "Shared Gemini AI key saved for all users!"}

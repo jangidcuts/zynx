@@ -37,6 +37,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem("zynx_theme") || "dark");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   // Startup splash plays strictly ONCE per cold app launch
   const [splashDone, setSplashDone] = useState(false);
@@ -65,6 +66,7 @@ export default function App() {
         apiFetch("/api/settings"),
       ]);
       setUser(me.user);
+      setAvatarFailed(false);
       setSettings(set);
       setAuthError("");
     } catch (err) {
@@ -229,8 +231,14 @@ export default function App() {
               className="flex items-center gap-2 p-1 pr-3 rounded-full btn-secondary-gradient"
               aria-label="Open profile"
             >
-              {user.picture ? (
-                <img src={user.picture} alt="" className="w-7 h-7 rounded-full object-cover" />
+              {user.picture && !avatarFailed ? (
+                <img
+                  src={user.picture}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="w-7 h-7 rounded-full object-cover"
+                />
               ) : (
                 <div className="w-7 h-7 rounded-full btn-primary-gradient flex items-center justify-center text-xs font-bold">
                   <User className="w-4 h-4" />

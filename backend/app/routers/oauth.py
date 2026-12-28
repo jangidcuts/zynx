@@ -147,21 +147,25 @@ def disconnect_youtube(current_user=Depends(get_current_user)):
 
 @router.get("/instagram/start")
 def instagram_oauth_start(current_user=Depends(get_current_user)):
-    if not settings.META_APP_ID or not settings.META_APP_SECRET:
+    ig_client_id = (settings.INSTAGRAM_APP_ID or settings.META_APP_ID).strip()
+    ig_client_secret = (settings.INSTAGRAM_APP_SECRET or settings.META_APP_SECRET).strip()
+    if not ig_client_id or not ig_client_secret:
         raise HTTPException(
             status_code=500,
-            detail="Meta App ID / Secret not configured on server yet.",
+            detail="Instagram App ID / Secret not configured on server yet.",
         )
     state = create_oauth_state(current_user["id"], "instagram")
     redirect_uri = f"{settings.PUBLIC_BASE_URL.rstrip('/')}/api/oauth/instagram/callback"
     params = {
-        "client_id": settings.META_APP_ID,
+        "enable_fb_login": "0",
+        "force_authentication": "1",
+        "client_id": ig_client_id,
         "redirect_uri": redirect_uri,
-        "state": state,
-        "scope": "instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement",
         "response_type": "code",
+        "scope": "instagram_business_basic,instagram_business_content_publish",
+        "state": state,
     }
-    return {"auth_url": f"https://www.facebook.com/v21.0/dialog/oauth?{urlencode(params)}"}
+    return {"auth_url": f"https://www.instagram.com/oauth/authorize?{urlencode(params)}"}
 
 
 @router.get("/instagram/callback")
@@ -170,13 +174,16 @@ def instagram_oauth_callback(code: str = Query(""), state: str = Query(""), erro
         return _oauth_result_html("Instagram Connection Cancelled", error, success=False)
     user_id = verify_oauth_state(state, "instagram")
     redirect_uri = f"{settings.PUBLIC_BASE_URL.rstrip('/')}/api/oauth/instagram/callback"
+    ig_client_id = (settings.INSTAGRAM_APP_ID or settings.META_APP_ID).strip()
+    ig_client_secret = (settings.INSTAGRAM_APP_SECRET or settings.META_APP_SECRET).strip()
 
     with httpx.Client(timeout=30.0) as client:
-        tok_resp = client.get(
-            f"{META_GRAPH_BASE}/oauth/access_token",
-            params={
-                "client_id": settings.META_APP_ID,
-                "client_secret": settings.META_APP_SECRET,
+        tok_resp = client.post(
+            "https://api.instagram.com/oauth/access_token",
+            data={
+                "client_id": ig_client_id,
+                "client_secret": ig_client_secret,
+                "grant_type": "authorization_code",
                 "redirect_uri": redirect_uri,
                 "code": code,
             },
@@ -185,40 +192,36 @@ def instagram_oauth_callback(code: str = Query(""), state: str = Query(""), erro
         if "access_token" not in tok_data:
             return _oauth_result_html("Instagram Auth Failed", json.dumps(tok_data), success=False)
 
-        # Exchange for 60-day long-lived user token
+        short_token = tok_data["access_token"]
+        ig_id = str(tok_data.get("user_id") or "")
+
+        # Exchange for 60-day long-lived Instagram token
         ll_resp = client.get(
-            f"{META_GRAPH_BASE}/oauth/access_token",
+            "https://graph.instagram.com/access_token",
             params={
-                "grant_type": "fb_exchange_token",
-                "client_id": settings.META_APP_ID,
-                "client_secret": settings.META_APP_SECRET,
-                "fb_exchange_token": tok_data["access_token"],
+                "grant_type": "ig_exchange_token",
+                "client_secret": ig_client_secret,
+                "access_token": short_token,
             },
         )
-        long_token = ll_resp.json().get("access_token", tok_data["access_token"])
+        long_token = ll_resp.json().get("access_token", short_token)
 
-        # Find linked FB Page -> Instagram Business Account
-        pages_resp = client.get(
-            f"{META_GRAPH_BASE}/me/accounts",
+        # Fetch Instagram Business/Creator username & user_id
+        me_resp = client.get(
+            "https://graph.instagram.com/v21.0/me",
             params={
-                "fields": "id,name,instagram_business_account{id,username}",
+                "fields": "user_id,username",
                 "access_token": long_token,
             },
         )
-        pages = pages_resp.json().get("data") or []
-        ig_id = ""
-        ig_username = ""
-        for pg in pages:
-            iba = pg.get("instagram_business_account")
-            if iba and iba.get("id"):
-                ig_id = iba["id"]
-                ig_username = iba.get("username", "Instagram Creator")
-                break
+        me_data = me_resp.json()
+        ig_id = str(me_data.get("user_id") or me_data.get("id") or ig_id)
+        ig_username = me_data.get("username", "Instagram Creator")
 
         if not ig_id:
             return _oauth_result_html(
-                "No Linked Instagram Business Account Found",
-                "Make sure your Instagram is a Professional (Creator/Business) account and linked to a Facebook Page.",
+                "Instagram Account Not Found",
+                "Make sure your Instagram is a Professional (Creator or Business) account.",
                 success=False,
             )
 

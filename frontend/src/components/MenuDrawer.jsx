@@ -84,7 +84,7 @@ export default function MenuDrawer({
         method: "PUT",
         body: JSON.stringify(creator),
       });
-      setMsg("Saved! AI ab aapka Instagram link aur channel info har video mein use karega.");
+      setMsg("Saved! AI will now include your Instagram link and channel details in every video.");
     } catch (err) {
       setMsg(err.message);
     } finally {
@@ -247,7 +247,7 @@ export default function MenuDrawer({
           {section === "creator" && (
             <form onSubmit={saveCreatorProfile} className="space-y-3">
               <p className="text-[11px] opacity-75">
-                AI yahan se aapka Channel Name, niche aur Instagram link padh kar har YouTube description aur caption mein automatic add karega.
+                AI reads your Channel Name, niche, and Instagram link from here to include them in every YouTube description and caption.
               </p>
               <input
                 value={creator.channel_name}
@@ -259,7 +259,7 @@ export default function MenuDrawer({
                 rows={2}
                 value={creator.channel_niche}
                 onChange={(e) => setCreator({ ...creator, channel_niche: e.target.value })}
-                placeholder="Aapka channel kya karta hai? (e.g. GTA 6 funny moments)"
+                placeholder="What is your channel about? (e.g. GTA 6 funny moments)"
                 className="w-full input-surface rounded-xl px-3 py-2 text-xs"
               />
               <input
@@ -340,7 +340,7 @@ export default function MenuDrawer({
                 <b>{storage.server_free_gb} GB</b>
               </div>
               <p className="text-[11px] opacity-70 pt-1">
-                Latest 5 projects save rehte hain; purani video files automatic delete ho jaati hain (reports database mein hamesha rehte hain).
+                The latest 5 projects are kept for preview; older video files are automatically deleted (reports remain saved in the database).
               </p>
               {msg && <div className="font-semibold">{msg}</div>}
               <button

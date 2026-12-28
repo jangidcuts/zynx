@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from app.config import LOGOS_DIR, MEDIA_DIR
 from app.database import db_session, utc_now
-from app.security import encrypt_secret, get_current_user
+from app.security import encrypt_secret, get_current_user, get_global_gemini_api_key
 from app.services.video_editor import CAPTION_STYLES, LOGO_POSITIONS
 
 router = APIRouter(prefix="/api", tags=["settings-creator-storage"])
@@ -55,7 +55,7 @@ def get_settings(current_user=Depends(get_current_user)):
     )
 
     return {
-        "has_gemini_key": bool(s.get("gemini_api_key_enc")),
+        "has_gemini_key": bool(get_global_gemini_api_key(uid)),
         "default_layout": s.get("default_layout", "blur_bg"),
         "default_facecam_corner": s.get("default_facecam_corner", "top_left"),
         "default_caption_style": s.get("default_caption_style", "bold_yellow"),

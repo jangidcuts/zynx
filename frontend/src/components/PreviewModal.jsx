@@ -7,7 +7,6 @@ import {
   Youtube,
   Instagram,
   CheckCircle2,
-  Sparkles,
 } from "lucide-react";
 import { apiFetch, fullMediaUrl } from "../api";
 import { ZynxLoader } from "./ZynxLogo";
@@ -178,8 +177,8 @@ export default function PreviewModal({
                 {clip.captions_generated === 1 ? (
                   <div className="p-3 rounded-2xl input-surface space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-display font-bold flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5" /> AI Captions &amp; Tags
+                      <span className="text-xs font-display font-bold">
+                        AI Captions &amp; Tags
                       </span>
                       <button
                         onClick={() => handleRegenerateCaption(clip.id)}
@@ -241,7 +240,7 @@ export default function PreviewModal({
                   </div>
                 ) : (
                   <div className="p-3 rounded-2xl input-surface text-[11px] opacity-70 flex items-center justify-between">
-                    <span>Captions abhi generate nahi hue hain.</span>
+                    <span>Captions have not been generated yet.</span>
                     <button
                       onClick={() => handleRegenerateCaption(clip.id)}
                       disabled={busyId === clip.id}

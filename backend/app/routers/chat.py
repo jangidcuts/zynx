@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.config import CHAT_IMAGES_DIR
 from app.database import db_session, utc_now
-from app.security import decrypt_secret, get_current_user
+from app.security import get_current_user, get_global_gemini_api_key
 from app.services.ai_brain import chat_with_assistant
 from app.services.social_poster import fetch_instagram_quota, fetch_youtube_channel_stats
 
@@ -87,16 +87,13 @@ async def send_chat_message(
     current_user=Depends(get_current_user),
 ):
     uid = current_user["id"]
+    api_key = get_global_gemini_api_key(uid)
+    if not api_key:
+        raise HTTPException(
+            status_code=400,
+            detail="AI is not configured yet. Please ask the Admin to add the Gemini API key in the Admin Panel.",
+        )
     with db_session() as conn:
-        uset = conn.execute(
-            "SELECT gemini_api_key_enc FROM user_settings WHERE user_id = ?", (uid,)
-        ).fetchone()
-        api_key = decrypt_secret(uset["gemini_api_key_enc"]) if uset else ""
-        if not api_key:
-            raise HTTPException(
-                status_code=400,
-                detail="Please add your free Gemini API key in Settings to use AI Chat.",
-            )
 
         hist_rows = conn.execute(
             "SELECT role, content FROM chat_messages WHERE user_id = ? ORDER BY id DESC LIMIT 12",

@@ -28,6 +28,9 @@ class Settings(BaseSettings):
 
     META_APP_ID: str = ""
     META_APP_SECRET: str = ""
+    INSTAGRAM_APP_ID: str = ""
+    INSTAGRAM_APP_SECRET: str = ""
+    GEMINI_API_KEY: str = ""
 
     SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = 587

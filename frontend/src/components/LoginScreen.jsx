@@ -8,7 +8,7 @@ import {
   setAuthToken,
   setServerUrl,
 } from "../api";
-import ZynxLogo from "./ZynxLogo";
+import ZynxLogo, { ZynxLoader } from "./ZynxLogo";
 
 const FALLBACK_PRIVACY = `Zynx AI (Powered by JANGID CUTS) — Privacy Policy
 
@@ -33,6 +33,7 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
   const [serverInput, setServerInput] = useState(getServerUrl());
   const [showServerBox, setShowServerBox] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingText, setLoadingText] = useState("Signing in...");
   const [localError, setLocalError] = useState("");
   const [docked, setDocked] = useState(!fromSplash);
 
@@ -70,7 +71,7 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
     const cleanUrl = serverInput.trim().replace(/\/+$/, "");
     if (!cleanUrl) {
       setShowServerBox(true);
-      setLocalError("Pehle Server URL daalein (bottom mein 'Server URL' par click karke).");
+      setLocalError("Please enter your Server URL first.");
       return null;
     }
     setServerUrl(cleanUrl);
@@ -83,6 +84,7 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
     if (onClearError) onClearError();
     if (!ensureServerUrl()) return;
 
+    setLoadingText(mode === "signup" ? "Creating your account..." : "Signing in...");
     setLoading(true);
     try {
       const endpoint = mode === "signup" ? "/api/auth/register" : "/api/auth/login";
@@ -109,6 +111,7 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
     if (onClearError) onClearError();
     if (!ensureServerUrl()) return;
 
+    setLoadingText("Opening Google Sign-In...");
     setLoading(true);
     try {
       const redirectMode = isNativeApp() ? "app" : "web";
@@ -123,50 +126,64 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
   };
 
   return (
-    <div className="min-h-screen app-surface flex flex-col justify-between px-6 py-7 w-full max-w-md md:max-w-lg mx-auto relative overflow-hidden">
+    <div className="min-h-screen app-surface flex flex-col justify-between px-5 md:px-10 py-7 w-full max-w-md md:max-w-4xl lg:max-w-5xl mx-auto relative overflow-hidden">
+      {loading && (
+        <div className="fixed inset-0 z-50 bg-[#00072D]/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 text-white">
+          <ZynxLoader sizeClass="w-12 h-12" />
+          <div className="font-display text-sm font-bold">{loadingText}</div>
+          <div className="text-xs opacity-70">Please wait a moment...</div>
+        </div>
+      )}
+
       <div
         className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[380px] h-[380px] rounded-full opacity-35 blur-3xl"
         style={{ background: "radial-gradient(circle, #123499 0%, #051650 50%, transparent 75%)" }}
       />
 
-      {/* Top Hero: Welcome -> Center-to-Top gliding Zynx Ai Logo -> Powered by JANGID CUTS */}
-      <div className="relative z-10 pt-3 flex flex-col items-center text-center">
-        <div
-          className={`transition-all duration-700 ease-out ${
-            docked ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
-          }`}
-        >
-          <span className="font-display text-xl font-bold tracking-tight">
-            {mode === "signup" ? "Welcome To" : "Welcome Back"}
-          </span>
+      {/* Responsive Wrapper: Single column on Phone, Split 2-column on Tablet/PC */}
+      <div className="relative z-10 my-auto w-full grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-center">
+        {/* Left Hero: Welcome -> Smooth GPU Logo Glide -> Powered by JANGID CUTS */}
+        <div className="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left">
+          <div
+            className={`transition-all duration-500 ease-out will-change-transform ${
+              docked ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-3"
+            }`}
+          >
+            <span className="font-display text-2xl md:text-3xl font-bold tracking-tight">
+              {mode === "signup" ? "Welcome To" : "Welcome Back"}
+            </span>
+          </div>
+
+          <div
+            className={`mt-2.5 transition-all duration-500 ease-out will-change-transform ${
+              docked ? "scale-100 translate-y-0 opacity-100" : "scale-110 translate-y-4 opacity-90"
+            }`}
+          >
+            <ZynxLogo variant="full" theme={theme} className="h-10 md:h-12" />
+          </div>
+
+          <div
+            className={`mt-2 font-display text-[10px] md:text-xs font-semibold uppercase tracking-[0.22em] opacity-75 transition-all duration-500 delay-100 ${
+              docked ? "opacity-80 translate-y-0" : "opacity-0 translate-y-2"
+            }`}
+          >
+            Powered by JANGID CUTS
+          </div>
+
+          <div className="hidden md:block mt-6 p-4 rounded-2xl card-gradient space-y-2 text-xs opacity-85 max-w-sm">
+            <div className="font-display font-bold text-sm">Private AI Viral Clipper</div>
+            <p className="opacity-80 leading-relaxed">
+              Turn 3-5+ hour YouTube videos &amp; livestreams into 9:16 vertical Reels &amp; Shorts with AI captions, custom logo, and 1-click publishing.
+            </p>
+          </div>
         </div>
 
-        {/* Starts in screen center, shrinks & glides straight upward under Welcome */}
+        {/* Right Auth Card */}
         <div
-          className={`mt-2.5 transition-all duration-700 ease-out ${
-            docked
-              ? "scale-100 translate-y-0 opacity-100"
-              : "scale-[1.45] translate-y-[26vh] opacity-100"
+          className={`md:col-span-7 w-full space-y-3.5 transition-all duration-500 delay-100 ${
+            docked ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
           }`}
         >
-          <ZynxLogo variant="full" theme={theme} className="h-9" />
-        </div>
-
-        <div
-          className={`mt-2 font-display text-[10px] font-semibold uppercase tracking-[0.22em] opacity-70 transition-all duration-700 delay-150 ${
-            docked ? "opacity-80 translate-y-0" : "opacity-0 translate-y-2"
-          }`}
-        >
-          Powered by JANGID CUTS
-        </div>
-      </div>
-
-      {/* Main Auth Card */}
-      <div
-        className={`relative z-10 w-full space-y-3.5 my-auto py-4 transition-all duration-700 delay-200 ${
-          docked ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6 pointer-events-none"
-        }`}
-      >
         {activeError && (
           <div className="p-3.5 rounded-2xl card-gradient border border-red-400/50 text-xs flex gap-2.5 items-start">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
@@ -186,7 +203,7 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Apna naam likhein"
+                placeholder="Enter your full name"
                 className="w-full input-surface rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
@@ -304,7 +321,7 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
           <span>Continue with Google</span>
         </button>
         <p className="text-[11px] text-center opacity-70 px-2">
-          Agar device mein bahut saari Gmail hain, toh upar Email box mein apni Gmail likh kar &ldquo;Continue with Google&rdquo; dabayein.
+          Tip: If you have many Gmail accounts on this device, enter your Gmail above first, then tap &ldquo;Continue with Google&rdquo;.
         </p>
 
         {showServerBox && (
@@ -321,6 +338,7 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
             />
           </div>
         )}
+        </div>
       </div>
 
       {/* Footer: Privacy Policy, Terms & Conditions + Server URL */}
@@ -363,7 +381,7 @@ export default function LoginScreen({ errorMsg, onClearError, onLoginSuccess, fr
 
       {/* Privacy Policy / Terms Full-Screen Overlay with BIG Top-Left BACK Button */}
       {legalModal && (
-        <div className="fixed inset-0 z-50 app-surface flex flex-col max-w-md mx-auto animate-fade-up">
+        <div className="fixed inset-0 z-50 app-surface flex flex-col max-w-md md:max-w-2xl mx-auto animate-fade-up">
           <div className="nav-gradient border-b px-4 py-3 flex items-center gap-3">
             <button
               onClick={() => setLegalModal(null)}

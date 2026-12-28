@@ -14,6 +14,11 @@ from app.database import db_session, utc_now
 from app.security import create_media_token, decrypt_secret, encrypt_secret
 
 META_GRAPH_BASE = "https://graph.facebook.com/v21.0"
+IG_GRAPH_BASE = "https://graph.instagram.com/v21.0"
+
+
+def _ig_graph_base(access_token: str) -> str:
+    return IG_GRAPH_BASE if access_token.startswith("IG") else META_GRAPH_BASE
 YOUTUBE_SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube.readonly",
@@ -177,10 +182,11 @@ def upload_to_instagram(
     if hashtags.strip() and hashtags.strip() not in full_caption:
         full_caption = f"{full_caption}\n\n{hashtags.strip()}".strip()
 
+    graph_base = _ig_graph_base(access_token)
     with httpx.Client(timeout=60.0) as client:
         # 1. Create Reel container
         create_resp = client.post(
-            f"{META_GRAPH_BASE}/{ig_user_id}/media",
+            f"{graph_base}/{ig_user_id}/media",
             data={
                 "media_type": "REELS",
                 "video_url": video_url,
@@ -199,7 +205,7 @@ def upload_to_instagram(
         for _ in range(45):
             time.sleep(4)
             st_resp = client.get(
-                f"{META_GRAPH_BASE}/{creation_id}",
+                f"{graph_base}/{creation_id}",
                 params={"fields": "status_code,status", "access_token": access_token},
             )
             st_data = st_resp.json()
@@ -213,7 +219,7 @@ def upload_to_instagram(
 
         # 3. Publish Reel
         pub_resp = client.post(
-            f"{META_GRAPH_BASE}/{ig_user_id}/media_publish",
+            f"{graph_base}/{ig_user_id}/media_publish",
             data={"creation_id": creation_id, "access_token": access_token},
         )
         p_data = pub_resp.json()
@@ -229,9 +235,10 @@ def fetch_instagram_quota(user_id: int) -> Dict[str, Any]:
         return {"connected": False}
     try:
         token = decrypt_secret(row["access_token_enc"])
+        graph_base = _ig_graph_base(token)
         with httpx.Client(timeout=15.0) as client:
             r = client.get(
-                f"{META_GRAPH_BASE}/{row['account_id']}/content_publishing_limit",
+                f"{graph_base}/{row['account_id']}/content_publishing_limit",
                 params={"fields": "quota_total,quota_usage", "access_token": token},
             )
             data = r.json()

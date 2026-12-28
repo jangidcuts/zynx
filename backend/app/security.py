@@ -158,3 +158,39 @@ def get_admin_user(current_user: Dict[str, Any] = Depends(get_current_user)) -> 
             detail="Admin panel is restricted exclusively to the owner.",
         )
     return current_user
+
+
+def get_global_gemini_api_key(user_id: Optional[int] = None) -> str:
+    """Return the single Admin-configured Gemini API key shared by all users."""
+    if settings.GEMINI_API_KEY.strip():
+        return settings.GEMINI_API_KEY.strip()
+    with db_session() as conn:
+        row = conn.execute(
+            "SELECT content FROM app_legal WHERE doc_key = 'global_gemini_api_key_enc'"
+        ).fetchone()
+        if row and row["content"]:
+            key = decrypt_secret(row["content"])
+            if key:
+                return key
+        # Fallback: check Admin user's settings if they saved it earlier
+        admin_row = conn.execute(
+            """
+            SELECT us.gemini_api_key_enc
+            FROM user_settings us
+            JOIN users u ON u.id = us.user_id
+            WHERE LOWER(u.email) = LOWER(?)
+            """,
+            (settings.ADMIN_EMAIL.strip(),),
+        ).fetchone()
+        if admin_row and admin_row["gemini_api_key_enc"]:
+            key = decrypt_secret(admin_row["gemini_api_key_enc"])
+            if key:
+                return key
+        if user_id:
+            urow = conn.execute(
+                "SELECT gemini_api_key_enc FROM user_settings WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+            if urow and urow["gemini_api_key_enc"]:
+                return decrypt_secret(urow["gemini_api_key_enc"])
+    return ""

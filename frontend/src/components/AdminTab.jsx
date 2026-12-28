@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Shield, UserPlus, UserX, HardDrive, CheckCircle2, FileText, Save } from "lucide-react";
+import { Shield, UserPlus, UserX, HardDrive, CheckCircle2, FileText, Save, KeyRound } from "lucide-react";
 import { apiFetch } from "../api";
 
 export default function AdminTab() {
@@ -9,21 +9,26 @@ export default function AdminTab() {
   const [name, setName] = useState("");
   const [privacyPolicy, setPrivacyPolicy] = useState("");
   const [termsConditions, setTermsConditions] = useState("");
+  const [geminiKey, setGeminiKey] = useState("");
+  const [geminiStatus, setGeminiStatus] = useState({ configured: false, masked: "" });
+  const [geminiMsg, setGeminiMsg] = useState("");
   const [msg, setMsg] = useState("");
   const [legalMsg, setLegalMsg] = useState("");
   const [error, setError] = useState("");
 
   const loadData = async () => {
     try {
-      const [wl, sys, legal] = await Promise.all([
+      const [wl, sys, legal, gkey] = await Promise.all([
         apiFetch("/api/admin/whitelist"),
         apiFetch("/api/admin/system"),
         apiFetch("/api/legal"),
+        apiFetch("/api/admin/gemini-key").catch(() => ({ configured: false, masked: "" })),
       ]);
       setUsers(wl.users || []);
       setSystem(sys);
       setPrivacyPolicy(legal.privacy_policy || "");
       setTermsConditions(legal.terms_conditions || "");
+      setGeminiStatus(gkey);
     } catch (err) {
       setError(err.message);
     }
@@ -83,6 +88,23 @@ export default function AdminTab() {
     }
   };
 
+  const handleSaveGeminiKey = async (e) => {
+    e.preventDefault();
+    setGeminiMsg("");
+    if (!geminiKey.trim()) return;
+    try {
+      const res = await apiFetch("/api/admin/gemini-key", {
+        method: "PUT",
+        body: JSON.stringify({ gemini_api_key: geminiKey.trim() }),
+      });
+      setGeminiKey("");
+      setGeminiMsg(res.message);
+      await loadData();
+    } catch (err) {
+      setGeminiMsg(err.message);
+    }
+  };
+
   return (
     <div className="space-y-4 pb-8">
       <div className="p-4 rounded-3xl card-gradient space-y-1">
@@ -90,9 +112,39 @@ export default function AdminTab() {
           <Shield className="w-4 h-4" /> Owner Admin Panel
         </div>
         <p className="text-xs opacity-70">
-          Yeh panel sirf <b>jangidcuts@gmail.com</b> ko dikhta hai. Yahan se aap friends ki Gmail aur Privacy Policy / Terms sabke liye manage kar sakte hain.
+          Exclusive to <b>jangidcuts@gmail.com</b>. Manage allowed Gmail accounts, shared Gemini AI key, and Privacy Policy / Terms for all users.
         </p>
       </div>
+
+      {/* Shared Gemini AI Key for ALL users */}
+      <form onSubmit={handleSaveGeminiKey} className="p-4 rounded-3xl card-gradient space-y-3">
+        <h3 className="font-display text-sm font-bold flex items-center gap-2">
+          <KeyRound className="w-4 h-4" /> Shared Gemini AI Key (All Users)
+        </h3>
+        <div className="text-xs opacity-75">
+          {geminiStatus.configured ? (
+            <span className="font-semibold flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Active Key: {geminiStatus.masked}
+            </span>
+          ) : (
+            "Paste one Gemini API key here — all users will use it for AI Chat, Clips, and Captions."
+          )}
+        </div>
+        <input
+          type="password"
+          value={geminiKey}
+          onChange={(e) => setGeminiKey(e.target.value)}
+          placeholder="AIzaSy... (Paste shared Gemini API Key)"
+          className="w-full input-surface rounded-xl px-3.5 py-2.5 text-xs"
+        />
+        {geminiMsg && <div className="text-xs font-semibold">{geminiMsg}</div>}
+        <button
+          type="submit"
+          className="w-full py-3 rounded-xl btn-primary-gradient font-display font-bold text-xs"
+        >
+          Save Shared Gemini Key
+        </button>
+      </form>
 
       <form onSubmit={handleAdd} className="p-4 rounded-3xl card-gradient space-y-3">
         <h3 className="font-display text-sm font-bold flex items-center gap-2">
@@ -110,7 +162,7 @@ export default function AdminTab() {
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Friend ka naam (Optional)"
+          placeholder="Friend's name (Optional)"
           className="w-full input-surface rounded-xl px-3.5 py-2.5 text-xs"
         />
         {msg && <div className="text-xs font-semibold">{msg}</div>}
@@ -165,7 +217,7 @@ export default function AdminTab() {
           <FileText className="w-4 h-4" /> Privacy Policy &amp; Terms (All Users)
         </h3>
         <p className="text-[11px] opacity-70">
-          Yahan edit karke Save dabate hi sabhi users ke Login screen par turant update ho jayega.
+          Updates here will immediately appear on the Login screen for all users.
         </p>
         <div>
           <label className="text-[11px] opacity-70 block mb-1">Privacy Policy</label>

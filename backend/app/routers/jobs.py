@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.config import MEDIA_DIR
 from app.database import db_session, utc_now
-from app.security import create_media_token, get_current_user
+from app.security import create_media_token, get_current_user, get_global_gemini_api_key
 from app.services.job_runner import (
     start_captions_async,
     start_job_async,
@@ -149,10 +149,10 @@ def create_job(body: CreateJobReq, current_user=Depends(get_current_user)):
         uset = dict(
             conn.execute("SELECT * FROM user_settings WHERE user_id = ?", (uid,)).fetchone()
         )
-        if not uset.get("gemini_api_key_enc"):
+        if not get_global_gemini_api_key(uid):
             raise HTTPException(
                 status_code=400,
-                detail="Please add your free Gemini API key in Settings first so AI can analyze the video.",
+                detail="AI is not configured yet. Please ask the Admin to add the Gemini API key in the Admin Panel.",
             )
 
         count = max(1, min(40, int(body.requested_count or uset["default_clip_count"] or 10)))

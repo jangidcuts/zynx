@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  Sparkles,
   Link2,
   SlidersHorizontal,
   ChevronDown,
@@ -115,7 +114,7 @@ export default function StudioTab({
     e.preventDefault();
     setError("");
     if (!url.trim()) {
-      setError("YouTube video ya livestream link paste karein.");
+      setError("Please paste a YouTube video or livestream link.");
       return;
     }
     setSubmitting(true);
@@ -159,7 +158,7 @@ export default function StudioTab({
   const handlePublishSelected = async () => {
     if (!currentJob) return;
     if (platforms.length === 0) {
-      setError("Kam se kam ek platform (Instagram ya YouTube) select karein.");
+      setError("Please select at least one platform (Instagram or YouTube).");
       return;
     }
     setError("");
@@ -193,8 +192,8 @@ export default function StudioTab({
       {!settings?.has_gemini_key && (
         <div className="p-4 rounded-2xl card-gradient flex items-center justify-between gap-3">
           <div className="text-xs opacity-85">
-            <span className="font-display font-bold block">Gemini AI Key Missing</span>
-            Clips aur captions banane ke liye Settings mein apni free key paste karein.
+            <span className="font-display font-bold block">Gemini AI Key Not Configured</span>
+            Ask the Admin to add the shared Gemini API key in the Owner Admin Panel.
           </div>
           <button
             onClick={onGoSettings}
@@ -207,8 +206,8 @@ export default function StudioTab({
 
       {/* TOP OF STUDIO: Paste YouTube Link & Inspect */}
       <form onSubmit={handleStartClips} className="p-4 rounded-3xl card-gradient space-y-3.5 shadow-xl">
-        <h2 className="font-display text-base font-bold flex items-center gap-2">
-          <Sparkles className="w-4 h-4" /> Studio — Link to Viral Reels
+        <h2 className="font-display text-base font-bold">
+          Studio — Link to Viral Reels
         </h2>
 
         <div className="flex gap-2">
@@ -346,7 +345,7 @@ export default function StudioTab({
           disabled={submitting}
           className="w-full py-3.5 rounded-2xl btn-primary-gradient font-display font-bold text-xs flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
         >
-          {submitting ? <ZynxLoader sizeClass="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+          {submitting && <ZynxLoader sizeClass="w-4 h-4" />}
           {submitting ? "Starting Background AI..." : "Done — Start AI & Make Clips"}
         </button>
       </form>

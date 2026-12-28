@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from app.config import LOGOS_DIR, MEDIA_DIR, TEMP_DIR
 from app.database import db_session, utc_now
-from app.security import decrypt_secret
+from app.security import decrypt_secret, get_global_gemini_api_key
 from app.services.ai_brain import (
     generate_caption_for_clip,
     select_viral_clips_from_audio_chunks,
@@ -46,7 +46,7 @@ def _load_user_ai_context(user_id: int) -> Dict[str, Any]:
         logo_path.write_bytes(base64.b64decode(uset["default_logo_b64"]))
 
     return {
-        "api_key": decrypt_secret(uset.get("gemini_api_key_enc", "")),
+        "api_key": get_global_gemini_api_key(user_id),
         "memories": [r["memory_text"] for r in mem_rows],
         "creator_profile": dict(prof_row) if prof_row else {},
         "logo_path": logo_path,

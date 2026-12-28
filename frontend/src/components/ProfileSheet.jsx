@@ -13,6 +13,7 @@ export default function ProfileSheet({ open, onClose, user, onRefreshUser, onLog
   const [showNewPass, setShowNewPass] = useState(false);
   const [showOtpPass, setShowOtpPass] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
@@ -130,10 +131,12 @@ export default function ProfileSheet({ open, onClose, user, onRefreshUser, onLog
         {/* Avatar Card */}
         <div className="p-5 rounded-3xl card-gradient flex flex-col items-center text-center space-y-3">
           <div className="relative">
-            {user?.picture ? (
+            {user?.picture && !imgFailed ? (
               <img
                 src={user.picture}
                 alt=""
+                referrerPolicy="no-referrer"
+                onError={() => setImgFailed(true)}
                 className="w-24 h-24 rounded-full object-cover border-2 border-[#DDE2F6]/30 shadow-xl"
               />
             ) : (
@@ -236,7 +239,7 @@ export default function ProfileSheet({ open, onClose, user, onRefreshUser, onLog
             <Mail className="w-4 h-4" /> Reset / Change Password via Email Code
           </div>
           <p className="text-[11px] opacity-70">
-            Apni Gmail ({user?.email}) par 6-digit verification code mangwa kar password change karein.
+            Request a 6-digit verification code on your Gmail ({user?.email}) to change your password.
           </p>
           {!otpSent ? (
             <button

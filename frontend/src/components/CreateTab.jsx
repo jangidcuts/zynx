@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   UploadCloud,
-  Sparkles,
   Send,
   RefreshCw,
   Instagram,
@@ -45,7 +44,7 @@ export default function CreateTab({ settings }) {
   const handleUpload = async (e) => {
     e.preventDefault();
     if (!videoFile) {
-      setMsg("Pehle apni device se ek video select karein.");
+      setMsg("Please select a video from your device first.");
       return;
     }
     setMsg("");
@@ -85,7 +84,7 @@ export default function CreateTab({ settings }) {
   const handleSaveAndPublish = async () => {
     if (!clip || !jobId) return;
     if (platforms.length === 0) {
-      setMsg("Kam se kam ek platform select karein.");
+      setMsg("Please select at least one platform.");
       return;
     }
     setBusy(true);
@@ -103,7 +102,7 @@ export default function CreateTab({ settings }) {
         method: "POST",
         body: JSON.stringify({ platforms }),
       });
-      setMsg("Publishing started! Live status neeche dikhega.");
+      setMsg("Publishing started! Live status will appear below.");
     } catch (err) {
       setMsg(err.message);
     } finally {
@@ -123,7 +122,7 @@ export default function CreateTab({ settings }) {
             <Film className="w-4 h-4" /> Create &amp; Upload Single Video
           </h2>
           <p className="text-xs opacity-70 mt-0.5">
-            Apne tablet se koi bhi video upload karein — AI captions &amp; hashtags banakar Instagram/YouTube par post kar dega.
+            Upload any video from your device — AI will generate captions &amp; hashtags and post directly to Instagram/YouTube.
           </p>
         </div>
 
@@ -145,14 +144,14 @@ export default function CreateTab({ settings }) {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Video ka topic / title (Optional — AI khud bhi samajh lega)"
+            placeholder="Video topic / title (Optional — AI will auto-detect)"
             className="w-full input-surface rounded-xl px-3.5 py-2.5 text-xs"
           />
 
           <div className="flex items-center justify-between p-3 rounded-2xl input-surface">
             <div>
               <div className="text-xs font-semibold">Convert 9:16 + Add My Logo</div>
-              <div className="text-[11px] opacity-65">Agar video pehle se Reel/Short hai toh OFF kar sakte ho</div>
+              <div className="text-[11px] opacity-65">Turn OFF if the video is already in 9:16 Reel/Short format</div>
             </div>
             <button
               type="button"
@@ -174,7 +173,7 @@ export default function CreateTab({ settings }) {
             disabled={uploading}
             className="w-full py-3.5 rounded-2xl btn-primary-gradient font-display font-bold text-xs flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
           >
-            {uploading ? <ZynxLoader sizeClass="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+            {uploading && <ZynxLoader sizeClass="w-4 h-4" />}
             {uploading ? "Uploading & AI Analyzing..." : "Upload & Generate AI Captions"}
           </button>
         </form>
@@ -291,7 +290,7 @@ export default function CreateTab({ settings }) {
           <Film className="w-8 h-8 opacity-75" />
           <div className="font-display text-sm font-bold">Live Preview &amp; AI Captions</div>
           <p className="text-xs opacity-70 max-w-xs">
-            Left side se video upload karein — yahan aapko live upload status, 9:16 preview aur Instagram/YouTube captions dikhenge.
+            Upload a video on the left to see live upload progress, 9:16 preview, and AI-generated Instagram/YouTube captions here.
           </p>
         </div>
       )}
