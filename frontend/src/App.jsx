@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import {
@@ -38,6 +38,11 @@ export default function App() {
 
   // Default Home Tab = Dashboard
   const [tab, setTab] = useState("dashboard");
+  const visitedTabsRef = useRef(new Set(["dashboard"]));
+  const seenTab = (name) => {
+    if (name === tab) visitedTabsRef.current.add(name);
+    return visitedTabsRef.current.has(name);
+  };
   const [activeStudioJobId, setActiveStudioJobId] = useState(null);
 
   // Dark / Light Theme (default: light, persisted in localStorage, 5-color Midnight Cobalt system)
@@ -254,36 +259,47 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Content: Keep all 5 tabs mounted so switching tabs NEVER loses input, scroll, or live state */}
+        {/* Main Content: a tab mounts the first time it is opened and then stays mounted,
+            so switching tabs never loses input, scroll or live state. Startup only mounts Dashboard. */}
         <main className="flex-1 p-4 md:px-6">
-          <div className={tab === "dashboard" ? "block" : "hidden"}>
-            <DashboardTab
-              onResumeJobInStudio={(jobId) => {
-                setActiveStudioJobId(jobId);
-                setTab("studio");
-              }}
-              onGoStudio={() => setTab("studio")}
-              onGoCreate={() => setTab("create")}
-              onGoChat={() => setTab("chat")}
-            />
-          </div>
-          <div className={tab === "chat" ? "block" : "hidden"}>
-            <ChatTab />
-          </div>
-          <div className={tab === "create" ? "block" : "hidden"}>
-            <CreateTab settings={settings} />
-          </div>
-          <div className={tab === "studio" ? "block" : "hidden"}>
-            <StudioTab
-              settings={settings}
-              activeJobId={activeStudioJobId}
-              onSelectJobId={setActiveStudioJobId}
-              onGoSettings={() => setTab("settings")}
-            />
-          </div>
-          <div className={tab === "settings" ? "block" : "hidden"}>
-            <SettingsTab settings={settings} onRefreshSettings={refreshSettings} />
-          </div>
+          {seenTab("dashboard") && (
+            <div className={tab === "dashboard" ? "block" : "hidden"}>
+              <DashboardTab
+                onResumeJobInStudio={(jobId) => {
+                  setActiveStudioJobId(jobId);
+                  setTab("studio");
+                }}
+                onGoStudio={() => setTab("studio")}
+                onGoCreate={() => setTab("create")}
+                onGoChat={() => setTab("chat")}
+              />
+            </div>
+          )}
+          {seenTab("chat") && (
+            <div className={tab === "chat" ? "block" : "hidden"}>
+              <ChatTab />
+            </div>
+          )}
+          {seenTab("create") && (
+            <div className={tab === "create" ? "block" : "hidden"}>
+              <CreateTab settings={settings} />
+            </div>
+          )}
+          {seenTab("studio") && (
+            <div className={tab === "studio" ? "block" : "hidden"}>
+              <StudioTab
+                settings={settings}
+                activeJobId={activeStudioJobId}
+                onSelectJobId={setActiveStudioJobId}
+                onGoSettings={() => setTab("settings")}
+              />
+            </div>
+          )}
+          {seenTab("settings") && (
+            <div className={tab === "settings" ? "block" : "hidden"}>
+              <SettingsTab settings={settings} onRefreshSettings={refreshSettings} />
+            </div>
+          )}
         </main>
 
         {/* Floating Frosted-Glass Pill Bottom Navigation Bar */}
@@ -297,12 +313,12 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setTab(item.id)}
-                  className={`min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-2 rounded-[22px] transition text-center ${
+                  className={`min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 md:gap-1 py-2 md:py-3 rounded-[22px] transition text-center ${
                     active ? "btn-primary-gradient shadow-md" : "opacity-75 hover:opacity-100"
                   }`}
                 >
-                  <Icon className={isCreate ? "w-6 h-6 shrink-0" : "w-5 h-5 shrink-0"} />
-                  <span className="text-[10px] leading-tight font-semibold tracking-tight truncate max-w-full">
+                  <Icon className={isCreate ? "w-6 h-6 md:w-7 md:h-7 shrink-0" : "w-5 h-5 md:w-6 md:h-6 shrink-0"} />
+                  <span className="text-[10px] md:text-xs leading-tight font-semibold tracking-tight truncate max-w-full">
                     {item.label}
                   </span>
                 </button>

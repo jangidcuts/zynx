@@ -171,8 +171,19 @@
   animation: edgeGlowPulse 1.4s ease-out forwards;
 }
 
+/* Startup logo: transform + opacity only, promoted to its own GPU layer for smooth 60fps on tablets */
 .animate-logo-reveal {
   animation: logoReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-logo-reveal,
+  .animate-fade-up,
+  .animate-edge-glow {
+    animation-duration: 0.01ms !important;
+  }
 }
 
 .animate-fade-up {

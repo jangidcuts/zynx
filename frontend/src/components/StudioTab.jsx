@@ -7,6 +7,7 @@ import {
   Play,
   Trash2,
   CheckCircle2,
+  AlertTriangle,
   Youtube,
   Instagram,
   Send,
@@ -396,6 +397,8 @@ export default function StudioTab({
               <span className="flex items-center gap-2">
                 {isJobBusy ? (
                   <ZynxLoader sizeClass="w-4 h-4" />
+                ) : currentJob.status === "failed" ? (
+                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
                 ) : (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                 )}
@@ -410,6 +413,24 @@ export default function StudioTab({
               />
             </div>
           </div>
+
+          {currentJob.status === "failed" && (
+            <div className="p-3 rounded-xl error-banner text-xs font-semibold flex gap-2 items-start">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p>Clips could not be made from this link.</p>
+                <p className="font-normal opacity-90">
+                  {currentJob.error_message || currentJob.status_message || "Unknown error. Try again."}
+                </p>
+              </div>
+            </div>
+          )}
+          {currentJob.status === "ready" && currentClips.length === 0 && (
+            <div className="p-3 rounded-xl error-banner text-xs font-semibold flex gap-2 items-start">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <p>No clips were found for this video. Try a longer video or change the clip count and length, then try again.</p>
+            </div>
+          )}
 
           {currentClips.length > 0 && (
             <>
