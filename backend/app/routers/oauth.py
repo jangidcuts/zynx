@@ -48,6 +48,36 @@ def _oauth_result_html(title: str, subtitle: str, success: bool = True) -> HTMLR
     return HTMLResponse(content=html)
 
 
+def _safe_json(resp: httpx.Response) -> dict:
+    try:
+        data = resp.json()
+        return data if isinstance(data, dict) else {"raw": str(data)[:300]}
+    except ValueError:
+        return {"error_message": f"Instagram returned an unexpected answer (HTTP {resp.status_code})."}
+
+
+def _first_token_item(data: dict) -> dict:
+    items = data.get("data")
+    if isinstance(items, list) and items and isinstance(items[0], dict):
+        return items[0]
+    return data
+
+
+def _meta_error_text(data: dict) -> str:
+    """Short, readable reason from a Meta/Instagram error body (no raw JSON shown to the user)."""
+    err = data.get("error")
+    msg = ""
+    if isinstance(err, dict):
+        msg = err.get("message", "")
+    msg = msg or data.get("error_message") or data.get("error_description") or ""
+    base = (
+        "Meta did not return a login token. Check that the redirect URL in the Meta app "
+        "matches the backend callback exactly, the app ID and secret are right, and the "
+        "Instagram account is Professional (Creator or Business)."
+    )
+    return f"{msg}. {base}" if msg else base
+
+
 @router.get("/youtube/start")
 def youtube_oauth_start(current_user=Depends(get_current_user)):
     if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
@@ -202,9 +232,9 @@ def instagram_oauth_callback(code: str = Query(""), state: str = Query(""), erro
                     "code": code,
                 },
             )
-            tok_data = tok_resp.json()
+            tok_data = _safe_json(tok_resp)
             if "access_token" not in tok_data:
-                return _oauth_result_html("Instagram Auth Failed", json.dumps(tok_data), success=False)
+                return _oauth_result_html("Instagram Auth Failed", _meta_error_text(tok_data), success=False)
 
             ll_resp = client.get(
                 f"{META_GRAPH_BASE}/oauth/access_token",
@@ -255,12 +285,14 @@ def instagram_oauth_callback(code: str = Query(""), state: str = Query(""), erro
                     "code": code,
                 },
             )
-            tok_data = tok_resp.json()
-            if "access_token" not in tok_data:
-                return _oauth_result_html("Instagram Auth Failed", json.dumps(tok_data), success=False)
+            tok_data = _safe_json(tok_resp)
+            # Instagram Login returns {"data": [{"access_token", "user_id", "permissions"}]}
+            first = _first_token_item(tok_data)
+            if not first.get("access_token"):
+                return _oauth_result_html("Instagram Auth Failed", _meta_error_text(tok_data), success=False)
 
-            short_token = tok_data["access_token"]
-            ig_id = str(tok_data.get("user_id") or "")
+            short_token = first["access_token"]
+            ig_id = str(first.get("user_id") or "")
 
             ll_resp = client.get(
                 "https://graph.instagram.com/access_token",
