@@ -165,9 +165,8 @@ def render_vertical_clip(
 
     ass_path = write_ass_file(captions or [], caption_style, out_path.with_suffix(".ass"))
 
-    # Build base video filter graph outputting [base]
+    # Build base video filter graph outputting [base] at 720x1280 (9:16 HD, fast & safe for 512MB cloud RAM)
     if layout == "split_facecam":
-        # Crop a ~26% width x ~30% height corner for facecam -> top 1080x720; gameplay -> bottom 1080x1200
         corner_map = {
             "top_left": "iw*0.28:ih*0.32:0:0",
             "top_right": "iw*0.28:ih*0.32:iw*0.72:0",
@@ -177,20 +176,20 @@ def render_vertical_clip(
         crop_expr = corner_map.get(facecam_corner, corner_map["top_left"])
         filter_parts = [
             "[0:v]split=2[fc_src][gp_src]",
-            f"[fc_src]crop={crop_expr},scale=1080:720:force_original_aspect_ratio=increase,crop=1080:720[fc]",
-            "[gp_src]scale=1080:1200:force_original_aspect_ratio=increase,crop=1080:1200[gp]",
+            f"[fc_src]crop={crop_expr},scale=720:480:force_original_aspect_ratio=increase,crop=720:480[fc]",
+            "[gp_src]scale=720:800:force_original_aspect_ratio=increase,crop=720:800[gp]",
             "[fc][gp]vstack=inputs=2[base]",
         ]
     elif layout == "center_crop":
         filter_parts = [
-            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[base]"
+            "[0:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280[base]"
         ]
     else:
-        # Default: blur_bg (preserves full 16:9 gameplay cleanly inside 9:16)
+        # Default: blur_bg (fast downscaled blur + sharp foreground gameplay)
         filter_parts = [
             "[0:v]split=2[bg_src][fg_src]",
-            "[bg_src]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:6[bg]",
-            "[fg_src]scale=1080:-2:force_original_aspect_ratio=decrease[fg]",
+            "[bg_src]scale=180:320:force_original_aspect_ratio=increase,crop=180:320,boxblur=8:2,scale=720:1280[bg]",
+            "[fg_src]scale=720:-2:force_original_aspect_ratio=decrease[fg]",
             "[bg][fg]overlay=(W-w)/2:(H-h)/2[base]",
         ]
 
@@ -207,7 +206,7 @@ def render_vertical_clip(
     if logo_path and logo_path.exists() and logo_position != "off":
         inputs.extend(["-i", str(logo_path)])
         coords = LOGO_POSITIONS.get(logo_position, LOGO_POSITIONS["top_right"])
-        filter_parts.append("[1:v]scale=160:-1[lg]")
+        filter_parts.append("[1:v]scale=110:-1[lg]")
         filter_parts.append(f"[{cur_label}][lg]overlay={coords}[final]")
         cur_label = "final"
 
@@ -226,11 +225,11 @@ def render_vertical_clip(
         "-c:v",
         "libx264",
         "-preset",
-        "veryfast",
+        "ultrafast",
         "-crf",
-        "23",
+        "25",
         "-threads",
-        "2",
+        "1",
         "-pix_fmt",
         "yuv420p",
         "-c:a",

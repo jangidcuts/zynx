@@ -17,12 +17,27 @@ export default function CreateTab({ settings }) {
   const [formatVertical, setFormatVertical] = useState(true);
   const [uploading, setUploading] = useState(false);
 
+  const [manualJobs, setManualJobs] = useState([]);
   const [jobId, setJobId] = useState(null);
   const [job, setJob] = useState(null);
   const [clip, setClip] = useState(null);
   const [platforms, setPlatforms] = useState(["instagram", "youtube"]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+
+  const loadManualJobs = async (preferredId = null) => {
+    try {
+      const data = await apiFetch("/api/jobs");
+      const list = (data.jobs || []).filter((j) => j.source_type === "manual");
+      setManualJobs(list);
+      const targetId = preferredId || jobId || list[0]?.id || null;
+      if (targetId && targetId !== jobId) {
+        setJobId(targetId);
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const pollJob = async (id) => {
     try {
@@ -35,9 +50,16 @@ export default function CreateTab({ settings }) {
   };
 
   useEffect(() => {
+    loadManualJobs();
+  }, []);
+
+  useEffect(() => {
     if (!jobId) return;
     pollJob(jobId);
-    const t = setInterval(() => pollJob(jobId), 2500);
+    const t = setInterval(() => {
+      pollJob(jobId);
+      loadManualJobs(jobId);
+    }, 2500);
     return () => clearInterval(t);
   }, [jobId]);
 
@@ -60,6 +82,9 @@ export default function CreateTab({ settings }) {
       const res = await apiFetch("/api/jobs/manual-upload", { method: "POST", body: form });
       setJobId(res.job_id);
       setVideoFile(null);
+      setTitle("");
+      setMsg("Video uploaded! AI is processing in the background — you can switch tabs freely.");
+      await loadManualJobs(res.job_id);
     } catch (err) {
       setMsg(err.message);
     } finally {
@@ -180,7 +205,24 @@ export default function CreateTab({ settings }) {
       </div>
 
       {msg && (
-        <div className="p-3 rounded-2xl card-gradient text-xs font-semibold text-center">{msg}</div>
+        <div className="lg:col-span-12 p-3 rounded-2xl card-gradient text-xs font-semibold text-center">{msg}</div>
+      )}
+
+      {manualJobs.length > 0 && (
+        <div className="lg:col-span-12 flex gap-2 overflow-x-auto no-scrollbar">
+          {manualJobs.slice(0, 8).map((mj) => (
+            <button
+              key={mj.id}
+              type="button"
+              onClick={() => setJobId(mj.id)}
+              className={`shrink-0 px-3.5 py-2 rounded-2xl text-xs font-semibold transition ${
+                mj.id === jobId ? "btn-primary-gradient" : "card-gradient opacity-80"
+              }`}
+            >
+              {mj.video_title || `Upload #${mj.id}`} ({mj.progress_pct}%)
+            </button>
+          ))}
+        </div>
       )}
 
       {job && (

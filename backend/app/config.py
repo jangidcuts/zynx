@@ -58,13 +58,26 @@ for _d in (DATA_DIR, MEDIA_DIR, LOGOS_DIR, CHAT_IMAGES_DIR, TEMP_DIR):
 
 
 def load_or_create_secrets() -> dict:
-    """Use env secrets (for Cloud) or persist locally in secrets.json."""
+    """Use env secrets, or deterministic seed from DATABASE_URL/GOOGLE_CLIENT_SECRET, or local secrets.json."""
+    import base64
+    import hashlib
     from cryptography.fernet import Fernet
 
     if settings.APP_JWT_SECRET.strip() and settings.APP_FERNET_KEY.strip():
         return {
             "jwt_secret": settings.APP_JWT_SECRET.strip(),
             "fernet_key": settings.APP_FERNET_KEY.strip(),
+        }
+
+    # On Cloud (e.g. Render), derive stable secrets from DATABASE_URL + GOOGLE_CLIENT_SECRET
+    # so encrypted Gemini keys & OAuth tokens survive container restarts/redeploys.
+    seed_src = (settings.DATABASE_URL.strip() + "|" + settings.GOOGLE_CLIENT_SECRET.strip()).strip("|")
+    if seed_src:
+        digest = hashlib.sha256(f"zynx-ai-stable::{seed_src}".encode("utf-8")).digest()
+        jwt_digest = hashlib.sha256(f"zynx-ai-jwt::{seed_src}".encode("utf-8")).hexdigest()
+        return {
+            "jwt_secret": jwt_digest,
+            "fernet_key": base64.urlsafe_b64encode(digest).decode("utf-8"),
         }
 
     if SECRET_KEY_PATH.exists():
