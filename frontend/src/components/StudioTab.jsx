@@ -342,7 +342,7 @@ export default function StudioTab({
         )}
 
         {statusBanner && <div className="p-2.5 rounded-xl input-surface text-xs font-semibold">{statusBanner}</div>}
-        {error && <div className="p-2.5 rounded-xl input-surface text-xs">{error}</div>}
+        {error && <div className="p-3 rounded-xl error-banner text-xs font-semibold">{error}</div>}
 
         <button
           type="submit"

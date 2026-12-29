@@ -97,12 +97,21 @@ jobs:
               resized_ic.save(d / "ic_launcher_foreground.png")
           EOF
 
-      - name: Configure Deep Link (gtaai://) & Theme in AndroidManifest.xml
-        working-directory: frontend/android/app/src/main
+      - name: Configure Deep Link (gtaai://), Version & Theme in AndroidManifest.xml
+        working-directory: frontend/android/app
         run: |
           python3 - << 'EOF'
+          import os
           from pathlib import Path
-          manifest = Path("AndroidManifest.xml")
+          gradle = Path("build.gradle")
+          if gradle.exists():
+              gtxt = gradle.read_text(encoding="utf-8")
+              run_num = os.environ.get("GITHUB_RUN_NUMBER", "1")
+              gtxt = gtxt.replace("versionCode 1", f"versionCode {run_num}")
+              gtxt = gtxt.replace('versionName "1.0"', f'versionName "1.0.{run_num}"')
+              gradle.write_text(gtxt, encoding="utf-8")
+
+          manifest = Path("src/main/AndroidManifest.xml")
           txt = manifest.read_text(encoding="utf-8")
           if 'android:scheme="gtaai"' not in txt:
               intent = '''

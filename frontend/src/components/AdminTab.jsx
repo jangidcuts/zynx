@@ -167,7 +167,7 @@ export default function AdminTab() {
           className="w-full input-surface rounded-xl px-3.5 py-2.5 text-xs"
         />
         {msg && <div className="text-xs font-semibold">{msg}</div>}
-        {error && <div className="text-xs font-semibold">{error}</div>}
+        {error && <div className="text-xs font-semibold error-banner rounded-xl p-2.5">{error}</div>}
         <button
           type="submit"
           className="w-full py-3 rounded-xl btn-primary-gradient font-display font-bold text-xs"

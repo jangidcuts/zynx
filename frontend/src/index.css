@@ -108,6 +108,16 @@
   box-shadow: var(--shadow-card);
 }
 
+.error-banner {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  color: #dc2626;
+}
+
+.theme-dark .error-banner {
+  color: #fca5a5;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

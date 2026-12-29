@@ -41,7 +41,14 @@ export default function App() {
   const [activeStudioJobId, setActiveStudioJobId] = useState(null);
 
   // Dark / Light Theme (default: light, persisted in localStorage, 5-color Midnight Cobalt system)
-  const [theme, setTheme] = useState(() => localStorage.getItem("zynx_theme") || "light");
+  const [theme, setTheme] = useState(() => {
+    if (!localStorage.getItem("zynx_theme_v2")) {
+      localStorage.setItem("zynx_theme_v2", "1");
+      localStorage.setItem("zynx_theme", "light");
+      return "light";
+    }
+    return localStorage.getItem("zynx_theme") || "light";
+  });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -247,9 +254,9 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Content */}
+        {/* Main Content: Keep all 5 tabs mounted so switching tabs NEVER loses input, scroll, or live state */}
         <main className="flex-1 p-4 md:px-6">
-          {tab === "dashboard" && (
+          <div className={tab === "dashboard" ? "block" : "hidden"}>
             <DashboardTab
               onResumeJobInStudio={(jobId) => {
                 setActiveStudioJobId(jobId);
@@ -259,20 +266,24 @@ export default function App() {
               onGoCreate={() => setTab("create")}
               onGoChat={() => setTab("chat")}
             />
-          )}
-          {tab === "chat" && <ChatTab />}
-          {tab === "create" && <CreateTab settings={settings} />}
-          {tab === "studio" && (
+          </div>
+          <div className={tab === "chat" ? "block" : "hidden"}>
+            <ChatTab />
+          </div>
+          <div className={tab === "create" ? "block" : "hidden"}>
+            <CreateTab settings={settings} />
+          </div>
+          <div className={tab === "studio" ? "block" : "hidden"}>
             <StudioTab
               settings={settings}
               activeJobId={activeStudioJobId}
               onSelectJobId={setActiveStudioJobId}
               onGoSettings={() => setTab("settings")}
             />
-          )}
-          {tab === "settings" && (
+          </div>
+          <div className={tab === "settings" ? "block" : "hidden"}>
             <SettingsTab settings={settings} onRefreshSettings={refreshSettings} />
-          )}
+          </div>
         </main>
 
         {/* Floating Frosted-Glass Pill Bottom Navigation Bar */}

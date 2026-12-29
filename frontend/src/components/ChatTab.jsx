@@ -217,7 +217,7 @@ export default function ChatTab() {
       </div>
 
       {error && (
-        <div className="text-xs card-gradient rounded-xl p-2.5 mb-2">
+        <div className="text-xs error-banner rounded-xl p-2.5 mb-2 font-semibold">
           {error}
         </div>
       )}
