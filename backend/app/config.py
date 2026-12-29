@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     INSTAGRAM_APP_SECRET: str = ""
     GEMINI_API_KEY: str = ""
 
+    # Optional. YouTube blocks many server IPs with a "confirm you're not a bot" check.
+    # YOUTUBE_COOKIES: Netscape cookies.txt content (or its base64) exported from a logged-in browser.
+    # YOUTUBE_PROXY: optional http(s)/socks proxy URL used for yt-dlp only.
+    YOUTUBE_COOKIES: str = ""
+    YOUTUBE_PROXY: str = ""
+
     SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = 587
     SMTP_USER: str = ""

@@ -1,10 +1,16 @@
+import base64
 import json
+import logging
 import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+from app.config import DATA_DIR, settings
+
+logger = logging.getLogger(__name__)
 
 
 def find_binary(name: str) -> str:
@@ -109,18 +115,68 @@ def parse_vtt_file(vtt_path: Path) -> List[Dict[str, Any]]:
     return segments
 
 
-YT_DLP_COMMON = [
-    "--extractor-args",
-    "youtube:player_client=android,tv,web",
-    "--no-check-certificates",
-]
+_BOT_CHECK_MARKERS = ("not a bot", "sign in to confirm", "cookies-from-browser")
+
+
+def _cookies_file() -> Optional[Path]:
+    """Write YOUTUBE_COOKIES (raw Netscape text or base64 of it) to a file yt-dlp can read."""
+    raw = (settings.YOUTUBE_COOKIES or "").strip()
+    if not raw:
+        return None
+    if "\t" not in raw and "# Netscape" not in raw:
+        try:
+            raw = base64.b64decode(raw).decode("utf-8", errors="replace").strip()
+        except Exception:
+            pass
+    path = DATA_DIR / "youtube_cookies.txt"
+    if not path.exists() or path.read_text(encoding="utf-8", errors="replace") != raw + "\n":
+        path.write_text(raw + "\n", encoding="utf-8")
+    return path
+
+
+def _yt_common() -> List[str]:
+    args = ["--extractor-args", "youtube:player_client=android,tv,web", "--no-check-certificates"]
+    if shutil.which("node"):
+        # Lets yt-dlp solve YouTube's JS challenges (needed for full format lists).
+        args += ["--js-runtimes", "node", "--remote-components", "ejs:github"]
+    cookies = _cookies_file()
+    if cookies:
+        args += ["--cookies", str(cookies)]
+    if settings.YOUTUBE_PROXY.strip():
+        args += ["--proxy", settings.YOUTUBE_PROXY.strip()]
+    return args
+
+
+def _friendly_yt_error(stderr: str, fallback: str) -> str:
+    """Turn yt-dlp output into a message the member can act on (no raw tool output)."""
+    text = (stderr or "").strip()
+    low = text.lower()
+    if any(m in low for m in _BOT_CHECK_MARKERS):
+        return (
+            "YouTube blocked this server (bot check), so the video could not be read. "
+            "The server admin needs to set YOUTUBE_COOKIES (cookies exported from a logged-in YouTube browser) "
+            "or YOUTUBE_PROXY on the backend, then try again."
+        )
+    if "private video" in low:
+        return "This YouTube video is private. Use a public or unlisted link."
+    if "video unavailable" in low or "this video is not available" in low:
+        return "YouTube says this video is unavailable. Check the link and try again."
+    if "members-only" in low or "members only" in low:
+        return "This video is for channel members only, so it cannot be downloaded."
+    if "age" in low and "confirm your age" in low:
+        return "This video needs age confirmation on YouTube, so it cannot be downloaded."
+    if "timed out" in low:
+        return "YouTube download took too long. Try a shorter video or try again later."
+    if text:
+        logger.warning("yt-dlp error (%s): %s", fallback, text[-800:])
+    return fallback
 
 
 def fetch_video_info(youtube_url: str) -> Dict[str, Any]:
     yt_dlp = find_binary("yt-dlp")
     cmd = [
         yt_dlp,
-        *YT_DLP_COMMON,
+        *_yt_common(),
         "--dump-single-json",
         "--no-playlist",
         "--no-warnings",
@@ -128,7 +184,7 @@ def fetch_video_info(youtube_url: str) -> Dict[str, Any]:
     ]
     res = _run_cmd(cmd, timeout=90)
     if res.returncode != 0:
-        raise RuntimeError(f"yt-dlp failed to inspect video: {res.stderr.strip()[:500]}")
+        raise RuntimeError(_friendly_yt_error(res.stderr, "Could not read this YouTube video"))
 
     info = json.loads(res.stdout)
     dur = int(info.get("duration") or 0)
@@ -165,7 +221,7 @@ def fetch_transcript_segments(youtube_url: str, work_dir: Path) -> List[Dict[str
 
     cmd = [
         yt_dlp,
-        *YT_DLP_COMMON,
+        *_yt_common(),
         "--skip-download",
         "--no-playlist",
         "--write-subs",
@@ -198,7 +254,7 @@ def download_audio_chunks(youtube_url: str, work_dir: Path, chunk_minutes: int =
     audio_tpl = str(work_dir / "full_audio.%(ext)s")
     cmd = [
         yt_dlp,
-        *YT_DLP_COMMON,
+        *_yt_common(),
         "--no-playlist",
         "-f",
         "bestaudio/best",
@@ -214,7 +270,7 @@ def download_audio_chunks(youtube_url: str, work_dir: Path, chunk_minutes: int =
     res = _run_cmd(cmd, timeout=1200)
     mp3_path = work_dir / "full_audio.mp3"
     if res.returncode != 0 or not mp3_path.exists():
-        raise RuntimeError(f"Audio download failed: {res.stderr.strip()[:400]}")
+        raise RuntimeError(_friendly_yt_error(res.stderr, "Audio download from YouTube failed"))
 
     chunk_dir = work_dir / "audio_chunks"
     chunk_dir.mkdir(parents=True, exist_ok=True)
@@ -264,7 +320,7 @@ def download_clip_section(
     section = f"*{_format_ts(start_sec)}-{_format_ts(end_sec)}"
     cmd = [
         yt_dlp,
-        *YT_DLP_COMMON,
+        *_yt_common(),
         "--no-playlist",
         "--download-sections",
         section,
@@ -286,7 +342,7 @@ def download_clip_section(
         url_res = _run_cmd(
             [
                 yt_dlp,
-                *YT_DLP_COMMON,
+                *_yt_common(),
                 "--no-playlist",
                 "-f",
                 "b[height<=1080][ext=mp4]/b[height<=720]/b",
@@ -297,7 +353,7 @@ def download_clip_section(
         )
         stream_urls = [u.strip() for u in url_res.stdout.splitlines() if u.strip()]
         if not stream_urls:
-            raise RuntimeError(f"Clip download failed: {res.stderr.strip()[:400]}")
+            raise RuntimeError(_friendly_yt_error(res.stderr, "Clip download from YouTube failed"))
         dur = max(5.0, end_sec - start_sec)
         ff_cmd = [
             ffmpeg,
@@ -318,6 +374,6 @@ def download_clip_section(
         ]
         ff_res = _run_cmd(ff_cmd, timeout=300)
         if ff_res.returncode != 0 or not out_path.exists():
-            raise RuntimeError(f"Clip download fallback failed: {ff_res.stderr.strip()[:400]}")
+            raise RuntimeError("Clip download failed while cutting the video. Try again.")
 
     return out_path
