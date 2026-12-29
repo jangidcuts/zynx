@@ -109,10 +109,18 @@ def parse_vtt_file(vtt_path: Path) -> List[Dict[str, Any]]:
     return segments
 
 
+YT_DLP_COMMON = [
+    "--extractor-args",
+    "youtube:player_client=android,tv,web",
+    "--no-check-certificates",
+]
+
+
 def fetch_video_info(youtube_url: str) -> Dict[str, Any]:
     yt_dlp = find_binary("yt-dlp")
     cmd = [
         yt_dlp,
+        *YT_DLP_COMMON,
         "--dump-single-json",
         "--no-playlist",
         "--no-warnings",
@@ -157,6 +165,7 @@ def fetch_transcript_segments(youtube_url: str, work_dir: Path) -> List[Dict[str
 
     cmd = [
         yt_dlp,
+        *YT_DLP_COMMON,
         "--skip-download",
         "--no-playlist",
         "--write-subs",
@@ -189,6 +198,7 @@ def download_audio_chunks(youtube_url: str, work_dir: Path, chunk_minutes: int =
     audio_tpl = str(work_dir / "full_audio.%(ext)s")
     cmd = [
         yt_dlp,
+        *YT_DLP_COMMON,
         "--no-playlist",
         "-f",
         "bestaudio/best",
@@ -254,6 +264,7 @@ def download_clip_section(
     section = f"*{_format_ts(start_sec)}-{_format_ts(end_sec)}"
     cmd = [
         yt_dlp,
+        *YT_DLP_COMMON,
         "--no-playlist",
         "--download-sections",
         section,
@@ -275,6 +286,7 @@ def download_clip_section(
         url_res = _run_cmd(
             [
                 yt_dlp,
+                *YT_DLP_COMMON,
                 "--no-playlist",
                 "-f",
                 "b[height<=1080][ext=mp4]/b[height<=720]/b",

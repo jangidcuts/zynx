@@ -51,7 +51,18 @@ export async function apiFetch(path, options = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  const resp = await fetch(`${base}${path}`, { ...options, headers });
+  let resp;
+  try {
+    resp = await fetch(`${base}${path}`, { ...options, headers });
+  } catch (networkErr) {
+    // Retry once after 2s in case Render free server is waking up
+    await new Promise((r) => setTimeout(r, 2000));
+    try {
+      resp = await fetch(`${base}${path}`, { ...options, headers });
+    } catch {
+      throw new Error("Server is waking up or unreachable. Please wait 5 seconds and try again.");
+    }
+  }
   const text = await resp.text();
   let data = {};
   try {

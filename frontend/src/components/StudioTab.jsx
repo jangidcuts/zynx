@@ -45,6 +45,7 @@ export default function StudioTab({
 
   const [platforms, setPlatforms] = useState(["instagram", "youtube"]);
   const [submitting, setSubmitting] = useState(false);
+  const [statusBanner, setStatusBanner] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -135,6 +136,8 @@ export default function StudioTab({
       });
       setUrl("");
       setVideoInfo(null);
+      setStatusBanner("AI Clipping Started! Watch live progress below.");
+      setTimeout(() => setStatusBanner(""), 4500);
       onSelectJobId(res.job_id);
       await loadJobs();
     } catch (err) {
@@ -338,6 +341,7 @@ export default function StudioTab({
           </div>
         )}
 
+        {statusBanner && <div className="p-2.5 rounded-xl input-surface text-xs font-semibold">{statusBanner}</div>}
         {error && <div className="p-2.5 rounded-xl input-surface text-xs">{error}</div>}
 
         <button

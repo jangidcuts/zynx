@@ -194,8 +194,15 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
             <Youtube className="w-5 h-5 shrink-0" />
             <div className="min-w-0">
               <div className="text-xs font-bold">YouTube Shorts</div>
-              <div className="text-[11px] opacity-65 truncate">
-                {settings?.youtube ? `Connected: ${settings.youtube.account_name}` : "Not connected"}
+              <div className="text-[11px] opacity-65 truncate flex items-center">
+                {settings?.youtube ? (
+                  <>
+                    <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1.5 shrink-0" />
+                    <span className="truncate">Connected: {settings.youtube.account_name}</span>
+                  </>
+                ) : (
+                  "Not connected"
+                )}
               </div>
             </div>
           </div>
@@ -225,8 +232,15 @@ export default function SettingsTab({ settings, onRefreshSettings }) {
               <Instagram className="w-5 h-5 shrink-0" />
               <div className="min-w-0">
                 <div className="text-xs font-bold">Instagram Reels</div>
-                <div className="text-[11px] opacity-65 truncate">
-                  {settings?.instagram ? `Connected: ${settings.instagram.account_name}` : "Not connected (Creator/Business)"}
+                <div className="text-[11px] opacity-65 truncate flex items-center">
+                  {settings?.instagram ? (
+                    <>
+                      <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1.5 shrink-0" />
+                      <span className="truncate">Connected: {settings.instagram.account_name}</span>
+                    </>
+                  ) : (
+                    "Not connected (Creator/Business)"
+                  )}
                 </div>
               </div>
             </div>

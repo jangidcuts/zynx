@@ -5,8 +5,8 @@
 @layer base {
   body {
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #00072D;
-    color: #DDE2F6;
+    background-color: #DDE2F6;
+    color: #00072D;
     overscroll-behavior-y: contain;
   }
 

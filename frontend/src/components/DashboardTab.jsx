@@ -12,13 +12,25 @@ import { apiFetch } from "../api";
 import { ZynxLoader } from "./ZynxLogo";
 
 export default function DashboardTab({ onResumeJobInStudio, onGoStudio, onGoCreate, onGoChat }) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(() => {
+    try {
+      const cached = localStorage.getItem("zynx_cached_dashboard");
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(() => !localStorage.getItem("zynx_cached_dashboard"));
 
   const loadDashboard = async () => {
     try {
       const res = await apiFetch("/api/dashboard");
       setData(res);
+      try {
+        localStorage.setItem("zynx_cached_dashboard", JSON.stringify(res));
+      } catch {
+        // ignore storage quota
+      }
     } catch {
       // ignore poll error
     } finally {

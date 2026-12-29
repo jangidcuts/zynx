@@ -22,13 +22,13 @@ export default function AdminTab() {
         apiFetch("/api/admin/whitelist"),
         apiFetch("/api/admin/system"),
         apiFetch("/api/legal"),
-        apiFetch("/api/admin/gemini-key").catch(() => ({ configured: false, masked: "" })),
+        apiFetch("/api/admin/gemini-key").catch(() => null),
       ]);
       setUsers(wl.users || []);
       setSystem(sys);
       setPrivacyPolicy(legal.privacy_policy || "");
       setTermsConditions(legal.terms_conditions || "");
-      setGeminiStatus(gkey);
+      if (gkey) setGeminiStatus(gkey);
     } catch (err) {
       setError(err.message);
     }
@@ -98,6 +98,7 @@ export default function AdminTab() {
         body: JSON.stringify({ gemini_api_key: geminiKey.trim() }),
       });
       setGeminiKey("");
+      setGeminiStatus({ configured: true, masked: "Active (Saved)" });
       setGeminiMsg(res.message);
       await loadData();
     } catch (err) {

@@ -40,8 +40,8 @@ export default function App() {
   const [tab, setTab] = useState("dashboard");
   const [activeStudioJobId, setActiveStudioJobId] = useState(null);
 
-  // Dark / Light Theme (persisted in localStorage, 5-color Midnight Cobalt system)
-  const [theme, setTheme] = useState(() => localStorage.getItem("zynx_theme") || "dark");
+  // Dark / Light Theme (default: light, persisted in localStorage, 5-color Midnight Cobalt system)
+  const [theme, setTheme] = useState(() => localStorage.getItem("zynx_theme") || "light");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -171,10 +171,6 @@ export default function App() {
       <div
         className={`${themeClass} fixed inset-0 app-surface flex flex-col items-center justify-center overflow-hidden`}
       >
-        <div
-          className="pointer-events-none absolute w-72 h-72 rounded-full opacity-35 blur-3xl"
-          style={{ background: "radial-gradient(circle, #123499 0%, #051650 55%, transparent 80%)" }}
-        />
         <div className="relative z-10 flex flex-col items-center animate-logo-reveal">
           <ZynxLogo variant="full" theme={theme} className="h-14" />
         </div>
